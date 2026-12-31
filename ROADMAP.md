@@ -24,12 +24,23 @@ worker; ABC contrasts centred on the posterior. Details in `CHANGELOG.md`.
 - **0.2.3**: `miras commons identify` (field designs for identifiability);
   each group's water shortfall; the outcomes `low_shortage`, `adoption_drift`
   and `settled`. Same numbers as 0.2.2 for every outcome 0.2.2 had.
-- **Forty-two full runs (September–October 2026, 8-core Mac)**: pilot; E1;
-  six knockouts; seven backgrounds; two knockouts inside backgrounds; two
-  replications; four scenarios; six calibration-sensitivity runs; five runs
-  on open questions; eight follow-ups. Findings: `docs/commons-findings.md`
-  (28 findings);
-  tables: `docs/commons-results-*.md`.
+- **0.2.4**: count-only learning-event recording (`CommonsResult.events`),
+  network identifiability designs (`network`, `panel+network`,
+  `panel+water+network`), 2,000-step default horizon for `scenario`,
+  specification variants D4c (`ownership_rejection`), D3b
+  (`within_group_status` + `--target`) and D8 (`power_imposition`), plus
+  `miras.paper` robustness (`--init-study`, default `--init-radius 0.5`,
+  identified-parameter convergence checks, resumable parallel `--identify`,
+  and checkpointed posterior simulations and ABC predictions). Same numbers
+  as 0.2.3 for every default run.
+- **Sixty-three full `miras.commons` runs (September–December 2026, 8-core Mac)**:
+  pilot; E1; six knockouts; seven backgrounds; two knockouts inside
+  backgrounds; two replications; four scenarios; six calibration-sensitivity
+  runs; five runs on open questions; eight follow-ups; twelve identifiability
+  studies; an E1 rerun with 0.2.3 outcomes; three horizon-check scenario runs;
+  and five variant runs (D4c, D3b, D8). Findings: `docs/commons-findings.md`
+  (39 findings); tables: `docs/commons-results-*.md` (including
+  `docs/commons-results-v024.md`).
 
 ### What the planned steps found
 
@@ -204,58 +215,68 @@ real communities needs data this project does not have. Scenario files
 (`miras commons scenario`) and `miras commons identify` work for any groups
 someone can describe.
 
-## Next for miras.commons
+**December 2026** (0.2.4 roadmap)
 
-### 1. Data that would recover conformity (0.2.4)
+23. **Data that recovers conformity** (count-only `LearningEvents`, designs
+    `network`, `panel+network`, `panel+water+network`; 6 runs of 12,000
+    simulations each). *Expected:* network questions recover θ even where
+    adoption surveys cannot. *Found:* **confirmed strongly.** On
+    `examples/extremes.json` (5 waves), θ contraction jumps from 0.13
+    (`survey`) and 0.35 (`panel+water`) to **0.74** (`panel+network` /
+    `panel+water+network`). On the example scenario (5 waves),
+    `panel+water+network` lifts θ contraction to **0.82** (Valley), **0.73**
+    (Highland), and **0.84** (every group), with no `NOT_IDENTIFIED`
+    findings; even a single endline `network` survey on Valley (0.61) beats
+    ten waves of `panel+water` (0.58). *New caveat:* at 10 waves, network
+    panels reach 90–160 summary columns where rejection ABC's 90% coverage
+    drops to 0.71–0.80 at 12,000 simulations, so 5 waves is the
+    well-calibrated ABC sweet spot (finding 35;
+    `docs/commons-identifiability.md`, `docs/commons-results-v024.md`).
+24. **Longer default horizon for scenarios** (`--steps 2000` default for
+    `scenario`, keeping 500 for E1 and `identify`). *Found:* on
+    `examples/extremes.json`, settled runs rise from 12–58% at 500 steps to
+    **96–100%** at 2,000 steps in about one minute on 8 cores; on
+    `examples/commons_scenario.json`, 98–100% settle in 75 seconds (finding
+    36). **Decided: 2,000 steps is the default for scenarios; E1 stays 500.**
+25. **Specification variants (D4c, D3b, D8)** (`--on` and `--target`):
+    - *D4c (`ownership_rejection`)* on severe-stress E1 (25 reps): single-seed
+      sustainability collapses **25% → 0%** (best profile **100% → 0%**,
+      adoption gap −0.43 → −0.69, 99% settled), while unowned every-group
+      seeding stays 98% (finding 37).
+    - *D3b (`within_group_status` + `--target elite` vs `peripheral`)* on the
+      example scenario: targeting elites beats peripheral seeds whenever
+      seeding tight Highland (scarcity Valley adoption 0.99 vs 0.81/0.71;
+      plenty Highland originate reaches 2% sustained, the first non-zero
+      sustained runs in the example scenario; finding 38).
+    - *D8 (`power_imposition`)* on both scenarios: Valley adopting imposes on
+      weaker Riverside (0.03 → 0.73–0.92, cutting shortage 0.20 → 0.11–0.14),
+      but cannot compel a more powerful holdout (Highland at power 2.0 and
+      Dominant at power 3.0 stay near 0; finding 39).
 
-Findings 30 to 33: even ten survey waves with water records recover only
-about 0.58 of the information about conformity, larger surveys barely help,
-and where conformity is decisive it is least measurable. Conformity predicts copying the local
-majority whatever the payoffs; payoff-based learning predicts copying those
-who do better. A study can ask this directly ("whom did you learn it from?
-did others in your group use it?"). To test such designs the model must
-record each learning event: whether it was conformist or payoff-based, from
-the learner's group or another, and whether the learner switched. Planned
-for **0.2.4**:
+## Done for the paper workflows in 0.2.4 (was 0.1.2)
 
-- record learning events per group and step (counts only, so the random
-  numbers and every result stay the same);
-- a design `network` (and `panel+network`) in `miras commons identify`: the
-  share of adopters in each group who name an in-group source, and the share
-  who switched towards their group's majority;
-- rerun the 0.2.3 studies with the new designs, above all the extreme
-  groups, where surveys and records recover least about conformity
-  (finding 33), and with more waves rather than more respondents
-  (finding 32).
-
-### 2. A longer default horizon?
-
-Finding 34: a third of single-seed runs have not settled by step 500. The
-2,000-step E1 kept every sign but moved the sizes (finding 27), and took
-about four times as long. Options for 0.2.4: keep 500 steps and report the
-settled share (as now), or make 2,000 the default for scenarios, where runs
-are cheap. To be decided with the 0.2.4 runs.
-
-### 3. Variants from the specification
-
-Active rejection of owned traits (D4c, already a switch:
-`ownership_rejection`), targeted first adopters (D3b), and imposition of the
-innovation by powerful groups (D8).
-
-## Next for the paper workflows (was 0.1.2)
-
-1. **Evidence on stuck chains.** Refit the full-scale longitudinal data with
-   several seeds, with and without `--init-radius 0.5`, and record how often a
-   chain gets stuck. Change the default initialisation only if the evidence
-   supports it. Also check whether the original R/rstan fit shows the same
-   behaviour, to tell a property of the model from a property of the port.
-2. **Resumable `--identify`.** Each dataset takes about two hours; save each
-   finished fit so an interrupted run skips completed datasets, and run
-   datasets in parallel when there are cores to spare (each fit already uses
-   four).
-3. **Checkpoint the remaining long steps**: ABC posterior predictions and the
-   longitudinal posterior simulations (minutes rather than hours, so lower
-   priority).
+1. **Evidence on stuck chains** (`--init-study 5 --init-radii default,0.5`,
+   10 full-scale Stan fits / 40 chains). *Found:* `default` (2.0) had 1/20
+   stuck chains (seed 1, chain 1: 1,500 divergences, `R-hat = 1.600`; 4/5
+   fits converged); `r0.5` had **0/20 stuck chains** and **5/5 converged**
+   (`R-hat` 1.003–1.005 on identified parameters, 0 divergences). Also
+   diagnosed an additive GP offset ridge between `logit_m` and `age_offsets`
+   in `Longitudinal_Conf.stan` (`age_effects` itself had `R-hat ≤ 1.005`).
+   **Actions taken:** default `--init-radius` changed to `0.5`, longitudinal
+   convergence now judges `R-hat` on `(logit_mu, log_theta, age_effects)`
+   while recording `max_rhat_all`, and the full-scale Fig. 4 refit converged
+   cleanly (`max R-hat = 1.003`, 0 divergences, μ = 0.102, θ = 3.06).
+   *Still open:* running `scripts/check_rstan_stuck.R` on a machine with
+   R/`rstan` installed.
+2. **Resumable, parallel `--identify`**: caches each completed dataset
+   (`identify_<k>/fit_cache.npz` + `fit_meta.json`), skips finished datasets
+   on resume, runs `cores // 4` fits concurrently with bounded in-flight
+   workers, and shuts down cleanly on Ctrl-C. Verified on quick (4 → 6
+   datasets, 0 divergences, instant cache hit) and medium-scale (150 × 15,
+   9 datasets) runs; a full-scale 9-dataset run (~8–10 h) remains optional.
+3. **Checkpointed remaining long steps**: `longitudinal.posterior_simulations`
+   and `abc.predict` (including migration contrasts) checkpoint and resume
+   identically (verified by unit tests and `miras paper abc --quick`).
 
 ## Later
 

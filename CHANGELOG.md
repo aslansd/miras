@@ -1,20 +1,80 @@
 # Changelog
 
-## Unreleased
+## 0.2.4 — 2026-12-31
 
-Documentation only, from the optional runs of the 0.2.3 roadmap.
+Completes the 0.2.4 `miras.commons` roadmap (learning-event recording, network
+identifiability designs, 2,000-step default horizon for scenarios, and
+specification variants D4c, D3b and D8) and the `miras.paper` robustness items
+(5-seed stuck-chain initialisation study, default `--init-radius 0.5`,
+identified-parameter convergence checking, resumable parallel `--identify`,
+and checkpointed posterior simulations and ABC predictions). Gives the exact
+same numbers as 0.2.3 for the same seed whenever optional variants are left
+off (pinned by bit-for-bit RNG checks and `tests/test_commons_v024.py`).
 
-- `docs/commons-identifiability.md`: bigger surveys (400 respondents), more
-  waves (10) and the extreme groups; the recommended design now favours more
-  waves over more respondents.
-- `docs/commons-findings.md`: findings 32 to 34 (more waves help, more
-  respondents barely do; where conformity is decisive its strength cannot
-  be measured; a third of single-seed runs have not settled by step 500).
-- `docs/commons-results-followups.md`: part (f), the E1 rerun with the 0.2.3
-  outcomes.
-- README, ROADMAP (results recorded; real groups dropped for lack of data;
-  next: learning-event data in 0.2.4, the default horizon, variants) and
-  TESTING (checks C23 to C25).
+**`miras.commons`: learning events and network identifiability**
+- `CommonsResult.events` (`LearningEvents`): per-step, per-group counts of
+  conformist, payoff-based and experimentation events, social switches,
+  in-group social adoptions, and switches toward the group majority. Count-only
+  (uses no random draws; bit-for-bit identical to 0.2.3 for the same seed).
+- `miras commons identify`: new designs `network`, `panel+network` and
+  `panel+water+network` observing each group's share of social adopters naming
+  an in-group source and share of social switchers moving toward their group's
+  majority across each inter-wave interval. All seven designs share one
+  reference table. On `examples/extremes.json` (5 waves), conformity
+  contraction rises from 0.35 (`panel+water`) to 0.74 (`panel+network` /
+  `panel+water+network`); on the example scenario it rises from 0.49–0.62 to
+  0.72–0.84.
+
+**`miras.commons`: scenario default horizon and specification variants**
+- `miras commons scenario` now defaults to `--steps 2000` (tagged `-steps2000`
+  in output names; E1 and `identify` remain 500 by default). On
+  `examples/extremes.json`, settled runs rise from 12–58% at 500 steps to
+  96–100% at 2,000 steps in about a minute on 8 cores.
+- `--on` CLI flag and `Mechanisms.with_enabled(...)` expose optional variants:
+  - D4c: `ownership_rejection` (already in the model, now selectable via CLI).
+  - D3b: `within_group_status` + `--target {random,elite,peripheral}` with
+    log-normal within-group status (`learning.status_sigma`, `beta_status`)
+    and status-weighted role-model selection in `GroupedPopulation.random_members`.
+  - D8: `power_imposition` (`learning.imposition_rate`, `imposition_threshold`)
+    allowing powerful adopting groups to impose the innovation on weaker ones.
+
+**`miras.paper`: longitudinal convergence and long-run robustness**
+- `miras paper longitudinal --init-study N [--init-radii default,0.5]`: refits
+  the same dataset across seeds and init radii, caching each fit and writing a
+  Markdown/JSON summary of convergence and stuck-chain rates; companion script
+  `scripts/check_rstan_stuck.R` runs the identical data and `.stan` model in
+  R/`rstan`.
+- Default `--init-radius` for `miras paper longitudinal` set to `0.5` after the
+  5-seed init study (0/20 stuck chains and 5/5 converged vs 1/20 stuck chains
+  and 4/5 converged with Stan's default 2.0), and the full-scale Fig. 4 refit
+  now converges cleanly (`max R-hat = 1.003`, 0 divergences, recovering
+  μ = 0.102 vs 0.1 and θ = 3.06 vs 3.0).
+- `miras.inference.stan.convergence()` accepts `rhat_params` and records
+  `max_rhat_all`. Longitudinal convergence judges `R-hat` on the identified
+  parameters used for inference and Fig. 4 (`logit_mu`, `log_theta`,
+  `age_effects`), avoiding false failures from the additive `logit_m` +
+  `age_offsets` GP offset ridge while still reporting full-model `max_rhat_all`.
+- Resumable, parallel `miras paper longitudinal --identify N`: caches each
+  finished dataset (`identify_<k>/fit_cache.npz` + `fit_meta.json`), skips
+  completed datasets on rerun (`--fresh` to refit), runs `cores // 4` datasets
+  concurrently with bounded in-flight workers, and terminates workers cleanly
+  on Ctrl-C.
+- Checkpointing added to `longitudinal.posterior_simulations` and `abc.predict`
+  (including ABC migration contrasts).
+
+**Documentation and tests**
+- `docs/commons-results-v024.md`: complete results summary for all 0.2.4
+  `miras.commons` and `miras.paper` runs.
+- `docs/commons-identifiability.md`: 0.2.3 follow-ups (400 respondents, 10
+  waves, extreme groups) and 0.2.4 network designs across all six runs, plus
+  the 10-wave ABC dimensionality caveat.
+- `docs/commons-findings.md`: findings 32 to 39 (0.2.3 follow-ups and 0.2.4
+  network identifiability, 2,000-step scenario convergence, and variants D4c,
+  D3b and D8).
+- `docs/commons-model.md`, `README.md`, `ROADMAP.md`, `TESTING.md`,
+  `PUBLISHING.md`, and `CITATION.cff` updated.
+- Tests: 12 new tests (`tests/test_commons_v024.py`, `tests/test_paper_v024.py`);
+  170 passed, 1 skipped (fast suite), 1 passed (`-m slow --run-slow`).
 
 
 ## 0.2.3 — 2026-11-16

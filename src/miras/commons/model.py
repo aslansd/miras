@@ -8,7 +8,7 @@ contact; the innovation is seeded in one group, either as originating there
 or as introduced from outside.
 
 Each step: 1 recharge, 2 harvest (rationed under shortage), 3 payoffs,
-4 social learning, 5 simultaneous adoption update.
+4 social learning (plus optional D8 imposition), 5 simultaneous adoption update.
 """
 from __future__ import annotations
 
@@ -70,6 +70,10 @@ class Learning:
     service_value: float = 1.0    # b
     zeta: float = 0.5             # resistance to a trait owned by another group
     zeta_ext: float = 0.5         # resistance to a trait owned by outsiders
+    status_sigma: float = 1.0     # D3b: log-normal SD of within-group individual status
+    beta_status: float = 1.0      # D3b: prestige exponent on within-group status
+    imposition_rate: float = 0.05 # D8: max per-step imposition rate by stronger groups
+    imposition_threshold: float = 0.5  # D8: min adoption in imposing group before enforcing
 
 
 @dataclass(frozen=True)
@@ -86,12 +90,20 @@ class Mechanisms:
     wealth_cost: bool = True
     power_prestige: bool = True
     power_share: bool = True
+    within_group_status: bool = False   # D3(b) variant: within-group status prestige
+    power_imposition: bool = False      # D8 variant: powerful groups impose adoption
 
     def without(self, *names) -> "Mechanisms":
         unknown = set(names) - set(asdict(self))
         if unknown:
             raise KeyError(f"unknown mechanisms {sorted(unknown)}; known: {sorted(asdict(self))}")
         return replace(self, **{n: False for n in names})
+
+    def with_enabled(self, *names) -> "Mechanisms":
+        unknown = set(names) - set(asdict(self))
+        if unknown:
+            raise KeyError(f"unknown mechanisms {sorted(unknown)}; known: {sorted(asdict(self))}")
+        return replace(self, **{n: True for n in names})
 
 
 @dataclass(frozen=True)
@@ -103,6 +115,8 @@ class Seeding:
     no innovation), or 'all' (reference: every group seeded equally, no owner).
     timing: 'plenty' seeds with a full store; 'scarcity' seeds when shortage
     begins (spec amendment A2: the pilot showed timing can decide the outcome).
+    target: 'random' (default), 'elite' (highest within-group status, D3b), or
+    'peripheral' (lowest within-group status, D3b).
     """
 
     mode: str = "originate"
@@ -114,12 +128,15 @@ class Seeding:
     subsidy_steps: int = 100      # T_sub
     demo_prestige: float = 2.0    # p_ext
     demo_steps: int = 100         # T_demo
+    target: str = "random"        # D3b: 'random', 'elite', or 'peripheral'
 
     def __post_init__(self):
         if self.mode not in ("originate", "introduce", "none", "all"):
             raise ValueError("mode must be originate, introduce, none or all")
         if self.timing not in ("plenty", "scarcity"):
             raise ValueError("timing must be plenty or scarcity")
+        if self.target not in ("random", "elite", "peripheral"):
+            raise ValueError("target must be random, elite or peripheral")
 
 
 # 0.2.3 outcome thresholds: a shortage below 2% over the last window counts as
@@ -133,6 +150,26 @@ SETTLED_DRIFT = 0.02
 # Results
 # --------------------------------------------------------------------------- #
 @dataclass
+class LearningEvents:
+    """Per-step, per-group (T, G) counts of social-learning events (0.2.4).
+
+    Count-only: recording these uses no random numbers, so every result of
+    0.2.3 is reproduced bit for bit for the same seed.
+    """
+
+    conf_events: np.ndarray            # conformist learning events
+    payoff_events: np.ndarray          # payoff-based learning events
+    exp_events: np.ndarray             # experimentation events
+    social_switches: np.ndarray        # switches (new != a) from conf + payoff
+    conf_switches: np.ndarray          # switches from conformist events
+    payoff_switches: np.ndarray        # switches from payoff-based events
+    adopt_social: np.ndarray           # 0 -> 1 switches from conf + payoff
+    adopt_ingroup: np.ndarray          # 0 -> 1 switches from an in-group source
+    switch_maj_eligible: np.ndarray    # social switches when group has a strict majority
+    switch_to_majority: np.ndarray     # social switches moving toward the group majority
+
+
+@dataclass
 class CommonsResult:
     adoption: np.ndarray          # (T, G) adopting share per group after each step
     stock: np.ndarray             # (T,) stock after harvest, as a fraction of capacity
@@ -144,6 +181,7 @@ class CommonsResult:
     threshold: float = 0.1
     names: list = field(default_factory=list)
     shortfall: np.ndarray = None  # (T, G) 1 - water received / water demanded, per group (0.2.3)
+    events: LearningEvents = None # (T, G) learning-event counts per group and step (0.2.4)
 
     @property
     def overall(self) -> np.ndarray:
@@ -175,16 +213,9 @@ class CommonsResult:
             "seed_group_adoption": float(self.adoption[-1, seed]),
             "other_groups_adoption": (float(self.adoption[-1, others] @ self.sizes[others]
                                             / self.sizes[others].sum()) if len(others) else np.nan),
-            # continuous view of sustainability (0.2.1): how far adoption ends
-            # above (+) or below (-) the share the commons needs
             "a_star": float(self.a_star),
             "adoption_gap": float(mean_last - self.a_star),
-            # 0.2.3, from findings 22 and 26 of the October runs:
-            # runs that end with only a small shortage, which "sustained" counts
-            # as failures when adoption sits just under a_star
             "low_shortage": bool(self.shortage[w].mean() < LOW_SHORTAGE),
-            # convergence: overall adoption in the last window minus the window
-            # before it; a run whose adoption still moves is provisional
             "adoption_drift": drift,
             "settled": bool(abs(drift) < SETTLED_DRIFT),
         }
@@ -225,7 +256,6 @@ class CommonsModel:
         self.a_star = (1 - self.res.rho) / self.inn.saving
         self._lo = lo
 
-    # entitlement weights for sharing a shortage, and in-group value shares
     def entitlements(self):
         if self.mech.power_share:
             return self.sizes * self.power ** self.lrn.gamma_share
@@ -248,6 +278,21 @@ class CommonsModel:
         p_conf = self.tau if M.tight_conformity else np.zeros(G)
         prestige = self.power ** L.beta_prestige if M.power_prestige else np.ones(G)
 
+        # D3b: within-group individual status (only drawn when D3b is active)
+        status = None
+        member_weights = None
+        if M.within_group_status or sd.target != "random":
+            sigma = L.status_sigma if L.status_sigma > 0 else 1.0
+            status = rng.lognormal(mean=0.0, sigma=sigma, size=N)
+            if M.within_group_status:
+                member_weights = status ** L.beta_status
+
+        def _pick_adopters(mem, k):
+            if sd.target == "random":
+                return rng.choice(mem, k, replace=False)
+            order = np.argsort(status[mem])
+            return mem[order[-k:]] if sd.target == "elite" else mem[order[:k]]
+
         # seeding ('Origination versus introduction')
         a = np.zeros(N, dtype=np.int8)
         owner = NONE
@@ -256,12 +301,13 @@ class CommonsModel:
                 raise ValueError("seed group out of range")
             mem = pop.members(sd.group)
             k = max(1, int(round(sd.fraction * mem.size)))
-            a[rng.choice(mem, k, replace=False)] = 1
+            a[_pick_adopters(mem, k)] = 1
             owner = sd.group if sd.mode == "originate" else OUTSIDE
         elif sd.mode == "all":
             for g in range(G):
                 mem = pop.members(g)
-                a[rng.choice(mem, max(1, int(round(sd.fraction * mem.size))), replace=False)] = 1
+                k = max(1, int(round(sd.fraction * mem.size)))
+                a[_pick_adopters(mem, k)] = 1
         support = sd.mode == "introduce" and sd.support
 
         # resistance to adopting an owned trait, by the adopter's group
@@ -287,9 +333,18 @@ class CommonsModel:
         rec_short = np.zeros(T)
         rec_pay = np.zeros((T, G))
         rec_sf = np.zeros((T, G))
-        # A2: 'plenty' starts with a full store; 'scarcity' with an empty one,
-        # which is the state an innovation-free commons reaches when shortage
-        # begins (the steps before it change nothing without adopters)
+        ev = LearningEvents(
+            conf_events=np.zeros((T, G), dtype=np.int32),
+            payoff_events=np.zeros((T, G), dtype=np.int32),
+            exp_events=np.zeros((T, G), dtype=np.int32),
+            social_switches=np.zeros((T, G), dtype=np.int32),
+            conf_switches=np.zeros((T, G), dtype=np.int32),
+            payoff_switches=np.zeros((T, G), dtype=np.int32),
+            adopt_social=np.zeros((T, G), dtype=np.int32),
+            adopt_ingroup=np.zeros((T, G), dtype=np.int32),
+            switch_maj_eligible=np.zeros((T, G), dtype=np.int32),
+            switch_to_majority=np.zeros((T, G), dtype=np.int32),
+        )
         R = K if sd.timing == "plenty" else 0.0
         for t in range(T):
             # 1 recharge; 2 harvest ('The common-pool resource')
@@ -331,9 +386,8 @@ class CommonsModel:
             if learners.size:
                 gl = grp[learners]
                 exp = rng.random(learners.size) < mu_g[gl]
-                # experimentation: anyone can drop the innovation, but only people
-                # whose group already has adopters can try it (spec amendment A1:
-                # nobody can try a device or convention they have never encountered)
+                if exp.any():
+                    ev.exp_events[t] = np.bincount(gl[exp], minlength=G)
                 aware = f[gl] > 0
                 flip = exp & ((a[learners] == 1) | aware)
                 new[learners[flip]] = 1 - a[learners[flip]]
@@ -342,20 +396,57 @@ class CommonsModel:
                 # conformist events: follow the sampled majority, exponent theta
                 cl = rest[conf]
                 if cl.size:
+                    g_cl = grp[cl]
+                    ev.conf_events[t] = np.bincount(g_cl, minlength=G)
                     fm = a[pop.sample_in_group(cl, L.n_conform)].mean(axis=1)
                     num = fm ** L.theta
                     p1 = num / (num + (1 - fm) ** L.theta)
                     target = (rng.random(cl.size) < p1).astype(np.int8)
                     adopt = (target == 1) & (a[cl] == 0)
-                    ok = rng.random(cl.size) < own_factor[grp[cl]]
+                    ok = rng.random(cl.size) < own_factor[g_cl]
                     target = np.where(adopt & ~ok, a[cl], target)
                     new[cl] = target
+                    sw = target != a[cl]
+                    if sw.any():
+                        g_sw = g_cl[sw]
+                        t_sw = target[sw]
+                        c_sw = np.bincount(g_sw, minlength=G)
+                        ev.conf_switches[t] = c_sw
+                        ev.social_switches[t] += c_sw
+                        ad_sw = t_sw == 1
+                        if ad_sw.any():
+                            c_ad = np.bincount(g_sw[ad_sw], minlength=G)
+                            ev.adopt_social[t] += c_ad
+                            ev.adopt_ingroup[t] += c_ad       # conformist sources are in-group
+                        has_maj = maj[g_sw] >= 0
+                        if has_maj.any():
+                            ev.switch_maj_eligible[t] += np.bincount(g_sw[has_maj], minlength=G)
+                            to_maj = has_maj & (t_sw == maj[g_sw])
+                            if to_maj.any():
+                                ev.switch_to_majority[t] += np.bincount(g_sw[to_maj], minlength=G)
                 # payoff-based events: one model, proportional imitation
                 pl = rest[~conf]
                 if pl.size:
+                    ev.payoff_events[t] = np.bincount(grp[pl], minlength=G)
                     self._payoff_learning(pl, a, u, new, pop, prestige, own_factor, support,
                                           t, sd, rng, h, cost, sanc_g, maj, value_g,
-                                          reject_cost, d0, delta, L)
+                                          reject_cost, d0, delta, L,
+                                          member_weights=member_weights, ev=ev)
+            # D8: imposition of the innovation by powerful adopting groups
+            if M.power_imposition:
+                enforcers = np.flatnonzero(f >= L.imposition_threshold)
+                if enforcers.size:
+                    p_imp = np.zeros(G)
+                    for g in range(G):
+                        stronger = enforcers[self.power[enforcers] > self.power[g]]
+                        if stronger.size:
+                            gap = (self.power[stronger] - self.power[g]) / self.power[stronger]
+                            p_imp[g] = min(1.0, L.imposition_rate *
+                                           float((f[stronger] * gap * omega[stronger]).sum()))
+                    non_ad = np.flatnonzero(new == 0)
+                    if non_ad.size:
+                        forced = rng.random(non_ad.size) < p_imp[grp[non_ad]]
+                        new[non_ad[forced]] = 1
             a = new
             # 5 record
             rec_adopt[t] = pop.group_mean(a)
@@ -364,13 +455,13 @@ class CommonsModel:
             rec_pay[t] = pop.group_mean(pi)
         return CommonsResult(rec_adopt, rec_stock, rec_short, rec_pay, self.sizes.copy(),
                              self.a_star, sd, res.collapse_threshold,
-                             [g.name for g in self.groups], rec_sf)
+                             [g.name for g in self.groups], rec_sf, ev)
 
     def _payoff_learning(self, pl, a, u, new, pop, prestige, own_factor, support, t, sd, rng,
-                         h, cost, sanc_g, maj, value_g, reject_cost, d0, delta, L):
+                         h, cost, sanc_g, maj, value_g, reject_cost, d0, delta, L,
+                         member_weights=None, ev=None):
         M, grp = self.mech, pop.group
         src, looked, _ = pop.choose_model_groups(pl, self.contact, prestige, filter_out=None)
-        # outside demonstrators: an extra source for learners in the seed group
         demo = np.zeros(pl.size, bool)
         if support and t < sd.demo_steps:
             in_seed = grp[pl] == sd.group
@@ -379,17 +470,14 @@ class CommonsModel:
             w_demo = (sd.demo_prestige ** L.beta_prestige) * pop.sizes.mean()
             p_demo = w_demo / (w_demo + w_groups)
             demo = looked & in_seed & (rng.random(pl.size) < p_demo)
-        # parochial filter on everything from outside the group
         if M.outgroup_filter:
             rejected = looked & (rng.random(pl.size) < self.alpha_out[grp[pl]])
             src = np.where(rejected, grp[pl], src)
             demo &= ~rejected
-        models = pop.random_members(src)
+        models = pop.random_members(src, member_weights=member_weights)
         a_m = a[models].copy()
         u_m = u[models].copy()
         if demo.any():
-            # a demonstrator shows the innovation working in the learner's own
-            # situation: the learner's utility if it adopted
             i = pl[demo]
             g = grp[i]
             if self.inn.efficiency:
@@ -404,3 +492,22 @@ class CommonsModel:
         p = np.where((a_m == 1) & differ, p * own_factor[grp[pl]], p)
         switch = differ & (rng.random(pl.size) < p)
         new[pl[switch]] = a_m[switch]
+        if ev is not None and switch.any():
+            g_sw = grp[pl[switch]]
+            t_sw = a_m[switch]
+            in_grp = (src[switch] == g_sw) & (~demo[switch])
+            p_sw = np.bincount(g_sw, minlength=pop.n_groups)
+            ev.payoff_switches[t] = p_sw
+            ev.social_switches[t] += p_sw
+            ad_sw = t_sw == 1
+            if ad_sw.any():
+                ev.adopt_social[t] += np.bincount(g_sw[ad_sw], minlength=pop.n_groups)
+                ad_in = ad_sw & in_grp
+                if ad_in.any():
+                    ev.adopt_ingroup[t] += np.bincount(g_sw[ad_in], minlength=pop.n_groups)
+            has_maj = maj[g_sw] >= 0
+            if has_maj.any():
+                ev.switch_maj_eligible[t] += np.bincount(g_sw[has_maj], minlength=pop.n_groups)
+                to_maj = has_maj & (t_sw == maj[g_sw])
+                if to_maj.any():
+                    ev.switch_to_majority[t] += np.bincount(g_sw[to_maj], minlength=pop.n_groups)

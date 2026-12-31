@@ -5,11 +5,14 @@
     miras commons e1 --background tightness=low  # E1b: one background attribute at a time
     miras commons e1 --rho 0.7 --off power_share # E3: a knockout, severe stress only
     miras commons example > groups.json          # a scenario file to edit
-    miras commons scenario groups.json           # E2: your own groups
+    miras commons scenario groups.json           # E2: your own groups (default 2,000 steps)
     miras commons e1 --rho 0.7 --set learning.theta=2   # calibration sensitivity (0.2.2)
+    miras commons e1 --rho 0.7 --on ownership_rejection # specification variant D4c (0.2.4)
+    miras commons scenario groups.json --on within_group_status --target elite  # D3b (0.2.4)
+    miras commons scenario groups.json --on power_imposition                    # D8 (0.2.4)
     miras commons analyze commons_output/e1_summary.csv [more summaries ...]
     miras commons identify [groups.json] --cores 8    # which field data can tell the
-                                                      # mechanisms apart (0.2.3)
+                                                      # mechanisms apart (0.2.3-0.2.4)
 
 Long runs checkpoint every two minutes and on Ctrl-C; rerun the same command
 to resume (identical results), or add --fresh to start over.
@@ -25,13 +28,19 @@ import numpy as np
 from . import experiments as ex
 
 
-def _common(p):
+def _common(p, default_steps=500):
     p.add_argument("--reps", type=int, default=50, help="runs per cell")
-    p.add_argument("--steps", type=int, default=500, help="steps per run")
+    p.add_argument("--steps", type=int, default=default_steps,
+                   help=f"steps per run (default: {default_steps})")
     p.add_argument("--cores", type=int, default=os.cpu_count())
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--outdir", default="commons_output")
     p.add_argument("--off", default="", help="comma-separated mechanisms to switch off (E3)")
+    p.add_argument("--on", default="",
+                   help="comma-separated optional variant mechanisms to switch on "
+                        "(e.g. ownership_rejection, within_group_status, power_imposition)")
+    p.add_argument("--target", default="random", choices=("random", "elite", "peripheral"),
+                   help="who the first adopters are (D3b; default: random)")
     p.add_argument("--fresh", action="store_true", help="ignore a checkpoint and start over")
     p.add_argument("--track", action="store_true", help="record the run with daftar")
     p.add_argument("--no-support", action="store_true",
@@ -41,15 +50,25 @@ def _common(p):
                         "(sections: learning, innovation, resource); repeatable")
 
 
+def _csv_names(spec):
+    return tuple(x.strip() for x in (spec or "").split(",") if x.strip())
+
+
 def _off(args):
-    return tuple(x.strip() for x in args.off.split(",") if x.strip())
+    return _csv_names(getattr(args, "off", ""))
 
 
-def run_tag(label, off=(), sets=None, seed=1, support=True, steps=500):
-    """Output file stem: label, then -off-..., -nosupport, -set-...,
-    -steps<n> when not 500, and -seed<k> when the seed is not 1 (0.2.2;
-    names of 0.2.1 runs are unchanged)."""
+def _on(args):
+    return _csv_names(getattr(args, "on", ""))
+
+
+def run_tag(label, off=(), sets=None, seed=1, support=True, steps=500, on=(), target="random"):
+    """Output file stem: label, then -off-..., -on-..., -target-..., -nosupport,
+    -set-..., -steps<n> when not 500, and -seed<k> when the seed is not 1
+    (names of 0.2.1-0.2.3 runs are unchanged)."""
     tag = label + (("-off-" + "-".join(off)) if off else "")
+    tag += (("-on-" + "-".join(on)) if on else "")
+    tag += (f"-target-{target}" if target and target != "random" else "")
     tag += "" if support else "-nosupport"
     s = ex.sets_label(sets or {})
     tag += f"-{s}" if s else ""
@@ -61,23 +80,30 @@ def _run(cells, args, label, config=None, sets=None):
     from ..provenance import tracked
     os.makedirs(args.outdir, exist_ok=True)
     off = _off(args)
+    on = _on(args)
+    target = getattr(args, "target", "random")
     support = not args.no_support
-    base = ex.base_settings(off, args.steps, None if config else sets, support=support)
-    steps = 500 if label.endswith("-quick") else args.steps     # --quick is already in the label
-    tag = run_tag(label, off, sets, args.seed, support, steps)
+    base = ex.base_settings(off, args.steps, None if config else sets, support=support,
+                            on=on, target=target)
+    steps = 500 if label.endswith("-quick") else args.steps
+    tag = run_tag(label, off, sets, args.seed, support, steps, on=on, target=target)
     names = ex.outcome_names(config)
     ck = ex.checkpoint_for(os.path.join(args.outdir, f"{tag}_checkpoint.npz"),
                            {"label": tag, "reps": args.reps, "steps": args.steps, "seed": args.seed,
-                            "n_cells": len(cells), "sets": sets or {}, "support": support})
+                            "n_cells": len(cells), "sets": sets or {}, "support": support,
+                            "on": list(on), "target": target})
     if args.fresh:
         ck.remove()
     extras = [f"mechanisms off: {', '.join(off)}"] if off else []
+    extras += [f"mechanisms on: {', '.join(on)}"] if on else []
+    extras += [f"target: {target}"] if target != "random" else []
     extras += [f"set: {ex.sets_label(sets)[4:]}"] if sets else []
     extras += ["introduced without subsidy or demonstrators"] if not support else []
     print(f"{len(cells)} cells x {args.reps} runs = {len(cells) * args.reps} runs on {args.cores} cores"
           + "".join(f"; {e}" for e in extras), flush=True)
     params = {"label": tag, "reps": args.reps, "steps": args.steps, "off": ",".join(off),
-              "n_cells": len(cells), "set": ex.sets_label(sets or {}), "support": support}
+              "on": ",".join(on), "target": target, "n_cells": len(cells),
+              "set": ex.sets_label(sets or {}), "support": support}
     with tracked(f"commons-{tag}", params=params, seed=args.seed, enabled=args.track) as run:
         out = ex.run_cells(cells, args.reps, cores=args.cores, seed=args.seed, steps=args.steps,
                            base=base, config=config, checkpoint=ck)
@@ -98,7 +124,7 @@ def _run(cells, args, label, config=None, sets=None):
 
 def cmd_e1(argv):
     p = argparse.ArgumentParser(prog="miras commons e1", description="E1 (and E1b, E3).")
-    _common(p)
+    _common(p, default_steps=500)
     p.add_argument("--background", default="mid",
                    help="background groups: low, mid or high (all five attributes), or "
                         "attribute=level[,attribute=level] for one at a time, e.g. tightness=low")
@@ -114,7 +140,7 @@ def cmd_e1(argv):
         cells = ex.e1_cells(background=args.background, rho=args.rho, contact=args.contact,
                             timing=args.timing)
         sets = ex.parse_sets(args.set)
-        ex.base_settings(_off(args), args.steps, sets)          # check before running
+        ex.base_settings(_off(args), args.steps, sets, on=_on(args), target=args.target)
     except (ValueError, KeyError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -129,15 +155,16 @@ def cmd_e1(argv):
 
 def cmd_scenario(argv):
     p = argparse.ArgumentParser(prog="miras commons scenario",
-                                description="E2: seed each of your groups in each mode.")
+                                description="E2: seed each of your groups in each mode "
+                                            "(default 2,000 steps so runs near the threshold settle).")
     p.add_argument("config", help="JSON file with groups (and optionally resource, innovation, learning)")
-    _common(p)
+    _common(p, default_steps=2000)
     args = p.parse_args(argv)
     try:
         config = ex.load_config(args.config)
         sets = ex.parse_sets(args.set)
         config = ex.check_config(ex.apply_sets(config, sets))
-        ex.base_settings(_off(args), args.steps)
+        ex.base_settings(_off(args), args.steps, on=_on(args), target=args.target)
     except (ValueError, KeyError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -153,8 +180,10 @@ def cmd_pilot(argv):
     p.add_argument("--reps", type=int, default=10)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--off", default="")
+    p.add_argument("--on", default="")
+    p.add_argument("--target", default="random", choices=("random", "elite", "peripheral"))
     args = p.parse_args(argv)
-    base = ex.base_settings(_off(args))
+    base = ex.base_settings(_off(args), on=_on(args), target=args.target)
     mid = {f"seed_{k}": v[1] for k, v in ex.LEVELS.items()}
     print(f"{'rho':>5} {'contact':>7} {'timing':>8} {'mode':>10} | sustained  adoption  shortage  reach")
     for rho in ex.CONDITIONS["rho"]:
@@ -225,6 +254,9 @@ def cmd_identify(argv):
     p.add_argument("--waves", type=int, default=5, help="survey waves in a panel")
     p.add_argument("--steps", type=int, default=500)
     p.add_argument("--off", default="", help="comma-separated mechanisms to switch off")
+    p.add_argument("--on", default="", help="comma-separated variant mechanisms to switch on")
+    p.add_argument("--target", default="random", choices=("random", "elite", "peripheral"),
+                   help="who the first adopters are (D3b; default: random)")
     p.add_argument("--set", action="append", default=[], metavar="SECTION.FIELD=VALUE",
                    help="override a model parameter that is not being recovered")
     p.add_argument("--cores", type=int, default=os.cpu_count())
@@ -253,7 +285,7 @@ def cmd_identify(argv):
             raise ValueError(f"--set learning.{clash[0]} fixes a parameter that is being recovered")
         sim = ci.CommonsSimulator(config, seeding, params, n_steps=args.steps,
                                   n_respondents=args.respondents, waves=args.waves,
-                                  off=_off(args), sets=sets)
+                                  off=_off(args), sets=sets, on=_on(args), target=args.target)
     except (ValueError, KeyError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -262,7 +294,8 @@ def cmd_identify(argv):
     label = f"identify-{cname}-{start}-{args.timing}"
     label += f"-respondents{args.respondents}" if args.respondents != 100 else ""
     label += f"-waves{args.waves}" if args.waves != 5 else ""
-    tag = run_tag(label, _off(args), sets, args.seed, steps=args.steps)
+    tag = run_tag(label, _off(args), sets, args.seed, steps=args.steps,
+                  on=_on(args), target=args.target)
     os.makedirs(args.outdir, exist_ok=True)
     table_path = os.path.join(args.outdir, f"{tag}_table.npz")
     table = None
@@ -270,8 +303,8 @@ def cmd_identify(argv):
         from ..inference.abc import ReferenceTable
         table = ReferenceTable.load(table_path, sim.priors())
         if list(table.summary_names) != list(sim.summary_names):
-            print("error: the saved table has other columns (groups or waves); run without "
-                  "--reuse", file=sys.stderr)
+            print("error: the saved table has other columns (groups, waves or version); run "
+                  "without --reuse", file=sys.stderr)
             return 2
         print(f"reusing {len(table)} simulations from {table_path}")
     else:

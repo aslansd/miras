@@ -195,7 +195,8 @@ def build(cell, base=None):
                          resource=resource, learning=base.get("learning"),
                          mechanisms=base.get("mechanisms"))
     return model, Seeding(mode=cell["mode"], group=0, timing=cell["timing"],
-                          support=base.get("support", True))
+                          support=base.get("support", True),
+                          target=base.get("target", "random"))
 
 
 def scenario_cells(config):
@@ -222,7 +223,8 @@ def build_scenario(cell, config, base=None):
                          learning=Learning(**config.get("learning", {})),
                          mechanisms=base.get("mechanisms"))
     return model, Seeding(mode=cell["mode"], group=cell["seed_index"], timing=cell["timing"],
-                          support=base.get("support", True))
+                          support=base.get("support", True),
+                          target=base.get("target", "random"))
 
 
 # --------------------------------------------------------------------------- #
@@ -398,19 +400,30 @@ def scenario_report(rows, config):
     return "\n".join(out) + "\n"
 
 
-def base_settings(off=(), steps=500, sets=None, support=True):
-    """Shared settings for E1 cells. `sets` (from `parse_sets`) overrides
-    learning, innovation and resource fields (rho stays a cell condition).
-    support=False (0.2.2, --no-support): an introduced innovation comes
-    without the subsidy and the outside demonstrators."""
+def base_settings(off=(), steps=500, sets=None, support=True, on=(), target="random"):
+    """Shared settings for E1 and scenario cells. `sets` (from `parse_sets`)
+    overrides learning, innovation and resource fields (rho stays a cell
+    condition). support=False (0.2.2, --no-support): an introduced innovation
+    comes without the subsidy and the outside demonstrators. `on` (0.2.4,
+    --on) switches on optional variant mechanisms such as ownership_rejection
+    (D4c), within_group_status (D3b) and power_imposition (D8); `target`
+    ('random', 'elite', 'peripheral') chooses first adopters (D3b)."""
     sets = sets or {}
+    off, on = tuple(off), tuple(on)
+    overlap = set(off) & set(on)
+    if overlap:
+        raise ValueError(f"mechanism(s) cannot be both --on and --off: {sorted(overlap)}")
+    if target not in ("random", "elite", "peripheral"):
+        raise ValueError(f"target must be random, elite or peripheral, not '{target}'")
     mech = Mechanisms().without(*off) if off else Mechanisms()
+    if on:
+        mech = mech.with_enabled(*on)
     resource = dict(sets.get("resource", {}))
     if "rho" in resource:
         raise ValueError("resource.rho is an E1 condition: use --rho instead of --set resource.rho")
     return {"mechanisms": mech, "innovation": Innovation(**sets.get("innovation", {})),
             "learning": Learning(**sets.get("learning", {})), "resource": resource, "steps": steps,
-            "support": support}
+            "support": support, "target": target}
 
 
 EXAMPLE_SCENARIO = {

@@ -2,8 +2,10 @@
 
 This is the curated summary of every `miras.commons` run so far: 42 full runs
 on an 8-core Mac in September and October 2026 (miras 0.2.0 to 0.2.2, which
-give identical numbers for the same seed and settings), and, in November with
-0.2.3, six identifiability studies and one E1 rerun. The tables behind each statement
+give identical numbers for the same seed and settings), seven runs in
+November with 0.2.3 (six identifiability studies and one E1 rerun), and
+fourteen runs in December with 0.2.4 (six network-identifiability studies,
+three horizon-check scenarios, one D4c E1 run, and four D3b/D8 scenario runs). The tables behind each statement
 are in the `commons-results-*.md` files next to this one, and every one of
 them can be regenerated from `commons_output/` with `miras commons analyze`.
 
@@ -33,6 +35,8 @@ any real place or community.
 | identifiability | 6 | which field designs recover conformity and water shares; bigger surveys, more waves, another society | `commons-identifiability.md` |
 | E1 with 0.2.3 outcomes | 1 | how E1's runs end: settled or still changing | `commons-results-followups.md` (f) |
 | follow-ups | 8 | calibration under mild stress; knockouts at θ = 2 and under mild stress; longer horizons | `commons-results-followups.md` |
+| network identifiability (0.2.4) | 6 | do network questions recover conformity, including in extreme groups? | `commons-identifiability.md`, `commons-results-v024.md` |
+| scenario horizons & variants (0.2.4) | 8 | 2,000-step scenario convergence; D4c rejection (E1), D3b elite/peripheral targeting, D8 power imposition | `commons-results-v024.md` |
 
 The severe-stress runs (1,952 cells × 50 runs) took 63 to 79 minutes each on
 8 cores, about half that with 25 runs per cell (the sensitivity runs); a
@@ -383,6 +387,57 @@ more waves and the extreme groups (32 and 33). Details:
     provisional in size, though not in sign: the 2,000-step E1 kept every
     sign and moved the sizes (finding 27).
 
+### New in December 2026 (0.2.4): network identifiability, scenario horizons and variants
+
+35. **Network questions recover conformity—even where adoption surveys
+    cannot.** Recording per-group learning events (`CommonsResult.events`)
+    and observing the share of social adopters naming an in-group source plus
+    the share of social switchers moving toward their group's majority lifts
+    conformity contraction in `examples/extremes.json` (5 waves) from 0.35
+    (`panel+water`) to **0.74** (`panel+network` and `panel+water+network`),
+    removing every `NOT_IDENTIFIED` finding. In the example scenario (5
+    waves), `panel+water+network` raises θ contraction to **0.82** (Valley),
+    **0.73** (Highland), and **0.84** (every group), while keeping γ at
+    0.97–0.98 and 90% coverage at 0.81–0.93; even a single endline `network`
+    survey on Valley (0.61) outperforms ten waves of `panel+water` (0.58).
+    Ten waves of network data push ABC to 90–160 columns, where 90% coverage
+    drops to 0.71–0.80 at 12,000 simulations—making five-wave
+    `panel+water+network` the well-calibrated design (`commons-identifiability.md`,
+    `commons-results-v024.md`).
+36. **Two thousand steps settles almost every scenario cell.** Comparing 500
+    steps against 2,000 steps on `examples/extremes.json` raises settled runs
+    from 12–58% (for `all`, `Open originate`, `Dominant originate` and
+    `Closed originate`) to **96–100%** across all 20 cells in about a minute
+    on 8 cores, while Marginal adoption climbs as slow trajectories finish
+    (e.g. `Dominant originate` scarcity 0.48 → 0.61, `all` plenty 0.74 →
+    0.85). On `examples/commons_scenario.json`, 98–100% of runs settle in 75
+    seconds. Accordingly, 2,000 steps is now the default for
+    `miras commons scenario` while E1 stays 500.
+37. **Active rejection of owned traits (D4c) blocks single-seed diffusion
+    entirely.** Turning on `--on ownership_rejection` in severe-stress E1
+    (25 runs per cell) drops single-seed sustainability from **25% / 25%**
+    (originate / introduce) to **0% / 0%** and the best single profile from
+    **100% to 0%** (adoption gap −0.43 → −0.69; 99% settled), because
+    carrying another group's or outsiders' trait imposes a continuing utility
+    penalty on parochial neighbours. Unowned every-group seeding is
+    unaffected (98% sustained).
+38. **Targeted elite first adopters (D3b) help when starting in a tight,
+    powerful group.** With `--on within_group_status`, seeding the highest-status
+    members (`--target elite`) outperforms peripheral seeding
+    (`--target peripheral`) whenever starting in Highland in the example
+    scenario (scarcity Valley adoption 0.99 vs 0.81 originate and 0.99 vs
+    0.71 introduce; plenty Valley adoption 0.77 vs 0.69 and 0.71 vs 0.55),
+    and produces the first sustained runs (2% on Highland originate during
+    plenty) observed in that scenario.
+39. **Power imposition (D8) pushes adoption downward to weaker groups, not
+    upward to powerful holdouts.** With `--on power_imposition` in the
+    example scenario, adopting Valley (power 1.0) compels weaker Riverside
+    (power 0.5) from 0.03 up to **0.73–0.92**, lifting overall adoption from
+    0.32–0.33 to **0.47–0.53** and cutting shortage from 0.20 to 0.11–0.14.
+    Neither scenario becomes sustained, however, because the tightest
+    holdouts (Highland at power 2.0, Dominant at power 3.0) are stronger than
+    the adopters and cannot be compelled.
+
 ## What this says, in one paragraph
 
 Within this model, where to start matters less than who will refuse. A
@@ -420,8 +475,9 @@ which starting group is best did not.
   adoption gap, the shortage and the adoption in each group.
 - Findings 21, 22 and 26 come from one invented four-group scenario; they show
   what the model can do, not how common it is.
-- Most runs use 500 steps, and a third of single-seed runs have not settled
-  by then (finding 34); their outcomes are provisional in size.
+- E1 runs default to 500 steps, where a third of single-seed runs have not
+  settled (finding 34); their outcomes are provisional in size. Scenarios
+  default to 2,000 steps from 0.2.4, where 96–100% of runs settle (finding 36).
 - The model is a tool for thinking about mechanisms and study design, not a
   forecast for any real basin. Applying it to real communities would need
   descriptions of those communities from the people who know them, which

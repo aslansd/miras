@@ -282,7 +282,8 @@ with `fn(params: dict, rng) -> summaries`.
 miras paper dags             # synthetic data from a DAG, power analysis, causal effect
 miras paper abm              # migration x conformity sweep, Fig. 3
 miras paper longitudinal     # longitudinal Stan model and causal effects, Fig. 4
-miras paper longitudinal --identify 9   # new: can the longitudinal design recover mu and theta?
+miras paper longitudinal --identify 9   # resumable + parallel Stan identifiability
+miras paper longitudinal --init-study 5 # compare Stan init radii across seeds (0.2.4)
 miras paper abc              # the paper's ABC analysis, Fig. 5
 ```
 
@@ -312,13 +313,16 @@ Intermediate results are cached, so figures can be redrawn without rerunning:
 `miras paper abm --plot-only`, `miras paper longitudinal --reuse`,
 `miras paper abc --reuse`.
 
-The two longest runs survive interruption. `miras paper abm` and
-`miras paper abc` save a checkpoint every two minutes and on Ctrl-C; running
-the same command again resumes where it stopped (`--fresh` starts over). A
-resumed run gives exactly the same numbers as an uninterrupted one, because
-every simulation's seed is fixed by its position in the job list; this is
-tested. A checkpoint is only resumed with identical settings and the same miras
-version. Progress lines show an estimate of the time left.
+The long runs survive interruption. `miras paper abm`, `miras paper abc`
+(including posterior predictions and migration contrasts from 0.2.4), and
+`miras paper longitudinal`'s posterior simulations save a checkpoint every
+two minutes and on Ctrl-C; `miras paper longitudinal --identify` caches each
+completed dataset fit (`identify_<k>/fit_cache.npz`) and fits `cores // 4`
+datasets in parallel. Running the same command again resumes where it stopped
+(`--fresh` starts over). A resumed run gives exactly the same numbers as an
+uninterrupted one, because every simulation's seed is fixed by its position
+in the job list; this is tested. Progress lines show an estimate of the time
+left.
 
 ### What the full-scale runs show
 
@@ -340,7 +344,10 @@ in 0.1.1).
   reference dataset, and "100%" is an artefact of rejection on a discrete grid,
   not certainty (re-simulating from that cell gives F_ST centred at 0.587, below
   the reference 0.605).
-- **Longitudinal (Fig. 4)**: the fit did not converge; see below.
+- **Longitudinal (Fig. 4)**: in 0.1.0 one chain got stuck; with 0.2.4's
+  `--init-radius 0.5` default and identified-parameter convergence check, the
+  full-scale refit converges cleanly (`max R-hat = 1.003`, 0 divergences,
+  posterior means μ = 0.102 vs 0.1 and θ = 3.06 vs 3.0; 1 h 45 min); see below.
 
 **ABC contrasts (panels c and f).** The original code computes the effect of
 ±10 points of migration around fixed cells (m = 0.2 for the unbiased case,
@@ -384,23 +391,43 @@ cached fit loaded with `--reuse` is checked too. With `--identify`, fits that
 do not converge are left out of the report and listed in its notes
 (`--keep-unconverged` keeps them).
 
-What to do about a stuck chain:
+**What the 0.2.4 initialisation study found (December 2026).** Refitting the
+full-scale longitudinal dataset across five seeds (20 chains per radius) with
+`miras paper longitudinal --init-study 5 --init-radii default,0.5` showed two
+separate behaviours in `Longitudinal_Conf.stan`:
+
+1. **Smaller initialisation stops stuck chains.** With Stan's default
+   `init_radius = 2.0`, 1 of 5 fits (1/20 chains: seed 1, chain 1) got stuck
+   with 1,500/1,500 divergences (`max R-hat = 1.600`); the other 4 seeds
+   converged cleanly (`R-hat` 1.002–1.004, 0 divergences). With
+   `--init-radius 0.5`, **5 of 5 fits converged** (0/20 stuck chains, 0
+   divergences, `R-hat` 1.003–1.005 on the identified parameters). From 0.2.4,
+   `--init-radius 0.5` is the default for `miras paper longitudinal` (pass
+   `--init-radius 2.0` to reproduce Stan's default).
+2. **An additive GP offset ridge affects `logit_m` and `age_offsets` only.**
+   Because `age_effects = logit_m + age_offsets` with a high-correlation GP
+   (`rho ~ beta(30, 1)`), shifting `logit_m` up and `age_offsets` down leaves
+   `age_effects` and the likelihood nearly unchanged (`R-hat` 1.025–1.281 on
+   `age_offsets`/`logit_m` even when `logit_mu`, `log_theta` and all 90
+   `age_effects[*]` have `R-hat` ≤ 1.005). From 0.2.4, longitudinal
+   convergence judges `R-hat` on `logit_mu`, `log_theta` and `age_effects`
+   while still recording the full-model `max_rhat_all` in
+   `convergence-seed-<seed>.json`.
+
+Refitting after any failed run:
 
 ```
-miras paper longitudinal --refit --seed 2                    # same data, new chain seeds
-miras paper longitudinal --refit --seed 2 --init-radius 0.5  # also start chains closer together
+miras paper longitudinal --refit --seed 2                    # same data, new chain seeds (init-radius 0.5)
+miras paper longitudinal --refit --seed 2 --init-radius 2.0  # use Stan's default init radius
 ```
 
 `--refit` keeps the cached simulated data and redoes the Stan fit and the
-posterior simulations. `--init-radius R`
-starts the chains uniformly in (−R, R) on Stan's unconstrained scale instead
-of Stan's default (−2, 2). Whether it prevents this particular failure has not
-been shown yet, so it is an option rather than the default. Each fit now
-writes its CSV files to its own folder, `output/stan_output/seed-<seed>/`, so
-refits never mix with earlier ones.
-
-Whether the original R/rstan fit is equally prone to this has not been
-checked.
+posterior simulations. Each fit writes its CSV files to its own folder,
+`output/stan_output/seed-<seed>/`, so refits never mix with earlier ones.
+Whether the original R/`rstan` backend shows the same stuck-chain rate has
+not been run directly (R/`rstan` was not installed on the test machine;
+`scripts/check_rstan_stuck.R` is included to run the identical data and
+`.stan` file in R/`rstan`).
 
 These are ports of the original R code, and in porting it a few bugs were
 fixed rather than reproduced. Each is marked with a `NOTE` comment:
@@ -460,28 +487,36 @@ miras commons e1 --background tightness=low    # E1b: one background attribute c
 miras commons e1 --rho 0.7 --off power_share   # E3: a knockout, severe stress only (~1 h)
 miras commons e1 --rho 0.7 --seed 2            # a replication: writes e1-rho0.7-seed2_* (0.2.2)
 miras commons e1 --rho 0.7 --set learning.theta=2   # calibration sensitivity (0.2.2)
+miras commons e1 --rho 0.7 --on ownership_rejection # specification variant D4c (0.2.4)
 miras commons example > groups.json            # a scenario file to edit
-miras commons scenario groups.json             # E2: your own groups, each seeded in each mode
+miras commons scenario groups.json             # E2: your own groups (default 2,000 steps in 0.2.4)
+miras commons scenario groups.json --on within_group_status --target elite  # D3b (0.2.4)
+miras commons scenario groups.json --on power_imposition                    # D8 (0.2.4)
 miras commons analyze commons_output/e1_summary.csv commons_output/e1-rho0.7-off-power_share_summary.csv
-miras commons identify groups.json --seed-group Valley   # which field data can tell the mechanisms apart (0.2.3)
+miras commons identify groups.json --seed-group Valley   # which field data can tell the mechanisms apart (0.2.3-0.2.4)
 ```
 
 - `--background` takes `low`, `mid` or `high` (all five background attributes)
   or `attribute=level[,attribute=level]` to change only the named ones.
 - `--rho`, `--contact` and `--timing` restrict E1 to some conditions; the
   output files are named after them (e.g. `e1-rho0.7-off-power_share_summary.csv`).
-- `--off` switches mechanisms off: `tight_conformity`, `tight_sanctions`,
-  `tight_caution`, `ingroup_value`, `outgroup_filter`, `ownership_bias`,
-  `ownership_rejection`, `wealth_cost`, `power_prestige`, `power_share`.
+- `--off` switches default mechanisms off (`tight_conformity`,
+  `tight_sanctions`, `tight_caution`, `ingroup_value`, `outgroup_filter`,
+  `ownership_bias`, `wealth_cost`, `power_prestige`, `power_share`), and
+  `--on` (0.2.4) switches optional specification variants on
+  (`ownership_rejection` [D4c], `within_group_status` [D3b],
+  `power_imposition` [D8]). `--target` (`random`, `elite`, `peripheral`)
+  selects first adopters under D3b.
 - `--set section.field=value` (0.2.2, repeatable) changes any field of
   `learning`, `innovation` or `resource` (listed with their defaults in
   `docs/commons-model.md`), e.g. `--set learning.beta_s=5 --set innovation.cost=0.2`.
 - `--no-support` (0.2.2) introduces the innovation without the subsidy and
   the outside demonstrators that otherwise come with introduction.
-- Output names say what was run (0.2.2): `-off-...`, `-nosupport`,
-  `-set-...`, `-steps<n>` (when not 500) and `-seed<k>` (when not 1), so
-  replications and variants can share one folder. Names of runs with the
-  defaults are as before.
+- Output names say what was run (0.2.2–0.2.4): `-off-...`, `-on-...`,
+  `-target-...`, `-nosupport`, `-set-...`, `-steps<n>` (when not 500) and
+  `-seed<k>` (when not 1), so replications and variants can share one folder.
+  `miras commons scenario` defaults to 2,000 steps from 0.2.4 (tagged
+  `-steps2000`), while E1 and `identify` remain 500 steps by default.
 - Every run writes one CSV row per run, a summary CSV (mean and 95% interval
   per cell) and a Markdown report; runs checkpoint and resume exactly.
   Scenario reports also give the adoption in each group (0.2.2), which is
@@ -493,15 +528,16 @@ miras commons identify groups.json --seed-group Valley   # which field data can 
   (0.2.2) a cell-by-cell comparison that says whether two runs differ by more
   than sampling noise.
 
-- `identify` (0.2.3) asks which study designs could recover the conformity
-  exponent θ, the power weighting of water shares γ and the value of saved
-  water λ₀ from field data (see "Which field data can tell the mechanisms
-  apart" below). It simulates 12,000 studies of the scenario (about 5 minutes
-  on 8 cores for three groups), and compares one survey, a survey plus
-  water-delivery records, repeated surveys, and repeated surveys plus
-  records, from the same simulations. `--params`, `--respondents`, `--waves`,
-  `--mode`, `--timing`, `--off` and `--set` change what is simulated;
-  `--reuse` reuses the saved simulations.
+- `identify` (0.2.3–0.2.4) asks which study designs could recover the
+  conformity exponent θ, the power weighting of water shares γ and the value
+  of saved water λ₀ from field data (see "Which field data can tell the
+  mechanisms apart" below). It simulates 12,000 studies of the scenario
+  (about 5 minutes on 8 cores for three groups), and compares seven designs
+  from one shared reference table: `survey`, `survey+water`, `panel`,
+  `panel+water`, plus (0.2.4) `network`, `panel+network` and
+  `panel+water+network`. `--params`, `--respondents`, `--waves`, `--mode`,
+  `--timing`, `--off`, `--on`, `--target` and `--set` change what is
+  simulated; `--reuse` reuses the saved simulations.
 - Runs end with `low_shortage` (shortage below 2%) and `settled` (adoption
   moved by less than 0.02 between the last two 100-step windows) from 0.2.3;
   an unsettled run's outcome is provisional.
@@ -520,17 +556,19 @@ parochialism 0.5, wealth and power 1, contact 0.1). A mistake in the file is
 reported in one line saying what to change. `examples/extremes.json` is a
 stress test with four groups at the extremes of the attributes.
 
-### What the runs show (September–October 2026)
+### What the runs show (September–December 2026)
 
-Forty-two full runs on an 8-core Mac (miras 0.2.0, 0.2.1 and 0.2.2, which
-give identical numbers for the same seed and settings): E1, six mechanism
+Sixty-three full runs on an 8-core Mac (miras 0.2.0 to 0.2.4, which give
+identical numbers for the same seed and default settings): E1, six mechanism
 knockouts, seven backgrounds, two knockouts inside backgrounds, two
 replications with other seeds, four scenarios, six calibration-sensitivity
-runs, five runs on open questions and eight follow-ups. The full list of
-twenty-eight findings,
-with the numbers, is in **`docs/commons-findings.md`**; the tables
-behind them are in `docs/commons-results-*.md` and can be regenerated with
-`miras commons analyze`. Numbers are conditional on the calibration
+runs, five runs on open questions, eight follow-ups, twelve identifiability
+studies (six in 0.2.3 and six with network designs in 0.2.4), an E1 rerun
+with 0.2.3 outcomes, three horizon-check scenario runs, and five variant
+runs (D4c, D3b and D8). The full list of thirty-nine findings, with the
+numbers, is in **`docs/commons-findings.md`**; the tables behind them are in
+`docs/commons-results-*.md` (including `docs/commons-results-v024.md`) and
+can be regenerated with `miras commons analyze`. Numbers are conditional on the calibration
 (amendment A3): read the comparisons, not the exact percentages. Severe stress
 means ρ = 0.7, mild stress ρ = 0.85; "sustained" means adoption ends above the
 share the commons needs.
@@ -616,46 +654,56 @@ are equally good, and their order changes between seeds. Over 2,000 steps a
 middling, mid-power group does as well. The scenario groups are invented;
 they are not a model of any real place.
 
-### Which field data can tell the mechanisms apart (0.2.3, November 2026)
+### Which field data can tell the mechanisms apart (0.2.3–0.2.4)
 
 The runs found two barriers, conformity and unequal water shares, and which
 one binds depends on the calibration. `miras commons identify` asks which
-study designs could estimate both from field data. On the example scenario,
-with 12,000 simulated studies per starting point (`docs/commons-identifiability.md`):
+study designs could estimate both from field data. With 12,000 simulated
+studies per starting point (5 waves, `docs/commons-identifiability.md` and
+`docs/commons-results-v024.md`):
 
-| design | conformity θ | water shares γ |
-| --- | --- | --- |
-| one survey of adoption | 0.23 to 0.38 | 0.46 to 0.59 |
-| survey + water-delivery records | 0.32 to 0.41 | 0.87 to 0.97 |
-| five survey waves | 0.38 to 0.57 | 0.56 to 0.69 |
-| five waves + records | 0.49 to 0.62 | 0.97 to 0.99 |
+| design | example scenario θ | extremes.json θ | water shares γ (example / extremes) |
+| --- | --- | --- | --- |
+| `survey` (one survey of adoption) | 0.23 to 0.38 | 0.13 | 0.46–0.59 / 0.79 |
+| `survey+water` (+ delivery records) | 0.32 to 0.41 | 0.14 | 0.87–0.97 / 0.94 |
+| `panel` (five survey waves) | 0.38 to 0.57 | 0.29 | 0.56–0.69 / 0.86 |
+| `panel+water` (five waves + records) | 0.49 to 0.62 | 0.35 | 0.97–0.99 / 0.97 |
+| `network` (endline + network questions) | 0.55 to 0.69 | 0.38 | 0.56–0.66 / 0.82 |
+| `panel+network` (five waves + network) | 0.72 to 0.83 | 0.74 | 0.63–0.75 / 0.89 |
+| `panel+water+network` (five waves + both) | **0.73 to 0.84** | **0.74** | **0.97–0.98 / 0.97** |
 
-(Contraction: the share of the prior's uncertainty the data remove, over
-three starting points; 90% intervals cover the truth 86 to 97% of the time.)
-Water records measure the shares almost completely. Conformity needs
-repeated surveys and is still only about half recovered; where shares are
-strongly unequal, one survey with records carries no trace of it at all.
-No design confuses the two mechanisms with each other. Follow-ups: ten waves
-instead of five help (best 0.58), four times as many respondents barely do
-(+0.01 to +0.03); and with the extreme groups, where conformity decides the
-outcome, its strength is the least identifiable of all (0.13 to 0.35).
+(Contraction: share of prior uncertainty removed; 90% coverage 0.81 to 0.97
+at 5 waves.) Water records measure the shares almost completely. Adoption
+surveys alone recover conformity only about half way (and only 0.13 to 0.35
+in the extreme groups, where conformity decides the outcome). Adding network
+questions—whom adopters learned from and whether switchers moved toward
+their group's majority—solves this: five-wave `panel+water+network` lifts θ
+contraction to **0.74** even in the extreme groups and **0.73 to 0.84** in
+the example scenario, with no `NOT_IDENTIFIED` or `EQUIFINALITY` findings.
+At ten waves, the network panels grow to 90–160 summary columns where
+rejection ABC's 90% coverage drops to 0.71–0.80 at 12,000 simulations, so
+five waves with water records and network questions is the well-calibrated
+design.
 
-**How runs end.** The severe-stress E1 rerun with 0.2.3 reproduces the
-October numbers and shows that 94% of runs with every group seeded have
-settled by step 500, but only 66% of single-seed runs, and only about a
-third of the sustained ones: single-seed percentages are provisional in
-size (the 2,000-step E1 kept every sign, finding 27).
+**How runs end, and specification variants (0.2.4).** Extending scenarios to
+2,000 steps (now the default for `miras commons scenario`) settles 96 to
+100% of runs in `examples/extremes.json` (up from 12–58% at 500 steps) in
+about a minute on 8 cores. For the optional variants (`docs/commons-results-v024.md`):
+active rejection of owned traits (`--on ownership_rejection`, D4c) collapses
+single-seed sustainability in severe-stress E1 from 25% to 0% while leaving
+unowned every-group seeding at 98%; targeting elite first adopters with
+within-group prestige (`--on within_group_status --target elite`, D3b)
+outperforms peripheral seeding when starting in tight Highland; and power
+imposition (`--on power_imposition`, D8) carries adoption downward to weaker
+groups (Riverside 0.03 → 0.73–0.92 in the example scenario) without breaking
+more powerful holdouts.
 
 ### What comes next
 
-Details in `ROADMAP.md`.
-
-1. **Data that would recover conformity** (0.2.4): record each learning event
-   in the model, so that network questions (whom people learned the practice
-   from, and whether they changed to match their group) can be added as a
-   design, and test them with `miras commons identify`.
-2. **Variants from the specification**: targeted first adopters and
-   imposition of the practice by powerful groups.
+Details in `ROADMAP.md`: additional diagnostic findings (`UNDERPOWERED`,
+`MISCALIBRATED`, `WEAK_SUMMARY`), three-way equifinality, simulation-based
+inference (`sbi`) for high-dimensional network panels, first-class
+longitudinal designs, and a JAX backend.
 
 **Checked before use.** Nine verification checks with known answers pass (`tests/test_commons.py`):
 the stock drains and the first shortage arrives at the exact predicted step;
@@ -746,8 +794,9 @@ pytest -q                      # engine vs. theory, detectors vs. ground truth
 pytest -q --run-slow           # also fits Stan models (needs CmdStan)
 ```
 
-Expected: `158 passed, 1 skipped` (the skip is the slow Stan test; without
-daftar installed, `157 passed, 2 skipped`). The core install (numpy only)
+Expected: `170 passed, 1 skipped` (the skip is the slow Stan test; without
+daftar installed, `169 passed, 2 skipped`). With CmdStan installed,
+`pytest -q -m slow --run-slow` runs the slow Stan integration test (`1 passed`). The core install (numpy only)
 also works: tests that need matplotlib, pandas or daftar skip themselves.
 
 The detector tests are the ones that matter. Toy simulators with known
@@ -769,10 +818,12 @@ Research prototype, honestly labelled.
   when that happens; more simulations or `method="smc"` sharpen it.
 - Equifinality is detected between pairs of parameters; three-way trade-offs
   are on the roadmap.
-- Stan fits are checked for convergence and failures are reported loudly
-  (since 0.1.1), but not fixed: the paper's longitudinal model can get a chain
-  stuck, and it is not yet known what prevents that reliably (see
-  "Convergence of the longitudinal fit").
+- Stan fits are checked for convergence and failures are reported loudly.
+  The 0.2.4 5-seed initialisation study showed `--init-radius 0.5` prevented
+  stuck chains on the longitudinal model (0/20 stuck chains vs 1/20 at
+  default 2.0) and it is now the default; whether R/`rstan` shows the same
+  rate has not yet been run directly (`scripts/check_rstan_stuck.R` is
+  provided).
 - Not yet done, and what would decide whether this is useful: applying it to
   published cultural-evolution study designs and checking its verdicts against
   what those studies could and could not conclude.

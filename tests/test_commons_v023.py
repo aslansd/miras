@@ -102,7 +102,7 @@ def test_analyze_reports_endings(tmp_path):
 def test_simulator_columns_and_designs():
     sim = ci.CommonsSimulator(SMALL, {"mode": "introduce", "seed_index": 0}, n_steps=100, waves=2)
     assert sim.times == [50, 100]
-    assert len(sim.summary_names) == 2 * 2 * 2                # waves x (adoption, shortfall) x groups
+    assert len(sim.summary_names) == 2 * 4 * 2                # waves x (adoption, shortfall, ingroup_src, maj_switch) x groups
     assert sim.design_columns("survey") == ["adoption_w2_A", "adoption_w2_B"]
     assert sim.design_columns("survey+water") == ["adoption_w2_A", "adoption_w2_B",
                                                   "shortfall_w2_A", "shortfall_w2_B"]

@@ -53,7 +53,7 @@ pip install --no-cache-dir -U miras
 pip install "miras[all]" pytest
 install_cmdstan                  # once per machine; see README "Installing CmdStan"
 miras doctor                     # every line should say ok
-pytest -q                        # 158 passed, 1 skipped (0.2.3)
+pytest -q                        # 170 passed, 1 skipped (0.2.4)
 ```
 
 Then the end-to-end checks in `TESTING.md` (the README example and the four
@@ -76,25 +76,36 @@ paper workflows).
 first full runs; 0.2.2 the adoption in each group, `--set`, `--no-support`,
 complete output names and replication checks in `analyze`; 0.2.3
 `miras commons identify`, each group's water shortfall and the outcomes
-`low_shortage`, `adoption_drift` and `settled`. None of them changes a
+`low_shortage`, `adoption_drift` and `settled`; 0.2.4 count-only
+learning-event recording (`CommonsResult.events`), network identifiability
+designs (`network`, `panel+network`, `panel+water+network`), a 2,000-step
+default horizon for `scenario`, CLI support (`--on`, `--target`) for
+specification variants D4c, D3b and D8, and paper-workflow robustness
+(`--init-study`, default `--init-radius 0.5`, identified-parameter
+convergence checks, resumable parallel `--identify`, and checkpointed
+posterior simulations and ABC predictions). None of them changes a default
 simulation result: the same command, seed and settings give the same numbers
-in all four (checked by the unchanged V1 to V9 tests, the resume test,
+across 0.2.0 to 0.2.4 (checked by V1 to V9, the resume test,
 `test_group_columns_do_not_change_the_other_outcomes`,
-`test_new_outcomes_change_no_old_number`, and by rerunning scenario runs).
+`test_new_outcomes_change_no_old_number`, and `tests/test_commons_v024.py`).
 Each version adds columns (0.2.1: `a_star`, `adoption_gap`; 0.2.2:
 `adoption_<group>` in scenarios; 0.2.3: `low_shortage`, `adoption_drift`,
 `settled`); `analyze` reads summaries from all of them.
 
-Before uploading 0.2.3:
+Before uploading 0.2.4:
 
 1. `pytest -q` in a clean environment with `pip install "miras[all]" pytest`:
-   158 passed, 1 skipped.
-2. `miras commons scenario examples/extremes.json --reps 3` finishes and its
-   report has the columns "low shortage" and "settled".
-3. `miras commons identify --n-reference 300 --n-test 20` finishes in under a
-   minute and writes `identify-example-introduce-Highland-scarcity_*`.
-4. `miras commons analyze commons_output/e1_summary.csv` reproduces
-   `docs/commons-results-e1.md` (apart from its heading and command).
+   170 passed, 1 skipped; `pytest -q -m slow --run-slow`: 1 passed.
+2. `python docs/_generate_commons_model.py && git diff docs/commons-model.md`
+   shows no diff (model reference matches code defaults).
+3. `miras commons scenario examples/extremes.json --reps 3` finishes at its
+   2,000-step default (`scenario-extremes-steps2000_*`) with "low shortage"
+   and "settled" columns.
+4. `miras commons identify --n-reference 300 --n-test 20` finishes in under a
+   minute and reports all seven designs (`survey` through
+   `panel+water+network`).
+5. `miras paper abc --quick --cores 4 --outdir output_abc_smoke` finishes and
+   writes `abc_result.png`.
 
 ## PyPI releases are immutable
 

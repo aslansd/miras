@@ -2,8 +2,8 @@
 
 ```
 pip install -e ".[dev]"   # from the source folder; or: pip install "miras[all]" pytest
-pytest -q                 # fast suite, about a minute: 158 passed, 1 skipped (0.2.3)
-pytest -q --run-slow      # also fits Stan models (needs CmdStan, ~10 min)
+pytest -q                 # fast suite, ~40 s: 170 passed, 1 skipped (0.2.4)
+pytest -q --run-slow      # also fits Stan models (needs CmdStan, ~2.5 min)
 ```
 
 With only the core install (numpy), the suite still runs: tests that need
@@ -95,6 +95,28 @@ design, water records recover the power weighting better than a survey alone,
 and `miras commons identify` writes its report and table, reuses the table, and
 explains bad arguments in one line.
 
+**`miras.commons` from 0.2.4** (`tests/test_commons_v024.py`): learning-event
+counts (`LearningEvents`) obey every accounting identity (`social_switches ==
+conf_switches + payoff_switches`, `adopt_ingroup <= adopt_social`,
+`switch_to_majority <= switch_maj_eligible`), turn off conformist counts when
+`tight_conformity` is off, and draw no random numbers (preserving 0.2.3
+results bit for bit); `network`, `panel+network` and `panel+water+network`
+select the expected columns on one shared table with finite rates in [0, 1];
+`Mechanisms.with_enabled` and `--on` / `--target` reject unknown names or
+`--on`/`--off` overlaps and tag output names cleanly; and variants D4c
+(`ownership_rejection`), D3b (`within_group_status` + `--target`), and D8
+(`power_imposition`) move adoption in their expected directions while leaving
+default runs unchanged.
+
+**`miras.paper` from 0.2.4** (`tests/test_paper_v024.py`): `init_radius_study`
+fits and resumes cached `(radius, seed)` pairs and writes Markdown/JSON
+summaries; `identify_stan` caches per-dataset fits, skips completed datasets
+when extending `n_test`, and refits under `fresh=True`;
+`longitudinal.posterior_simulations` and `abc.predict` resume from
+half-finished checkpoints bit for bit; and `stan.convergence(...,
+rhat_params=...)` judges `R-hat` on identified parameters while recording
+`max_rhat_all`.
+
 **Everything else**: engine invariants (group sizes conserved under
 migration, models drawn from the learner's own group, exact conformity
 probabilities, reproducibility from a seed), inference (ABC recovers an
@@ -112,14 +134,15 @@ Apple Silicon Mac (Python 3.11, CmdStan 2.40).
 | # | Command | Expected | 0.1.0 result |
 |---|---|---|---|
 | 1 | `miras doctor` | every line `ok` | ok |
-| 2 | `pytest -q` | 130 passed, 1 skipped (0.2.1) | 76 passed, 1 skipped |
+| 2 | `pytest -q` | 170 passed, 1 skipped (0.2.4); `pytest -q -m slow --run-slow`: 1 passed (2 min 19 s) | 76 passed, 1 skipped (0.1.0); 170 passed, 1 skipped (0.2.4) |
 | 3 | the README's thirty-second example | `NOT_IDENTIFIED migration` in a region around 1.4 < θ < 2.2; θ contraction about 0.8 | contraction 0.82 / 0.39, region 1.46–2.2 |
 | 4 | `miras paper dags` | causal effect near 2 (seed 1: 1.87) | 1.87, identical to Linux |
 | 5 | `miras paper abm` | Fig. 3 pattern: conformity keeps F_ST high, migration lowers it, largest causal effect at θ = 1.4 | ok, 7.4 h |
-| 6 | `miras paper longitudinal` | converged (R-hat ≤ 1.01, 0 divergences), μ ≈ 0.1, θ ≈ 3; from 0.1.1 a failed fit prints a `NOT CONVERGED` table naming the chain | **failed**: R-hat 1.62, 1,500 divergences (one stuck chain); 0.1.0 did not warn |
-| 7 | `miras paper longitudinal --identify 9` | a report; every fit converged | not completed (stopped during fit 2; fit 1 R-hat 1.16) |
-| 8 | `miras paper abc` | unbiased case: most mass on θ = 1, m = 0.3; contrast panels say `around m = ...` (0.1.1) | 94% on truth; conformist case lands on θ = 3, m = 0.2 (see README) |
-| 9 | interrupt `miras paper abm` with Ctrl-C, then rerun the same command | `Interrupted after k/46200`, exit status 130, then `resuming: k/46200 simulations already done` | new in 0.1.1 |
+| 6 | `miras paper longitudinal` (`--refit` in 0.2.4, default `--init-radius 0.5`) | converged on `(logit_mu, log_theta, age_effects)` (R-hat ≤ 1.01, 0 divergences), μ ≈ 0.1, θ ≈ 3 | 0.1.0 failed (1 stuck chain); **0.2.4 passed**: `max R-hat = 1.003`, 0 divergences, μ = 0.102, θ = 3.06 (1 h 45 min + 2 min posterior sims) |
+| 7 | `miras paper longitudinal --identify` (quick 4→6 & medium 150×15, 9 datasets) | caches completed fits, runs `cores // 4` fits in parallel, leaves unconverged fits out unless `--keep-unconverged` | **0.2.4 verified**: quick 4→6 skipped 1–4 from cache (0 divs); medium 9-dataset run cached all 9 fits (2/9 converged at 1,200 iter, contraction μ = 1.00, θ = 0.99; θ = 3 needs more warmup/data) |
+| 8 | `miras paper abc` (`--quick` smoke test in 0.2.4) | unbiased case: most mass on θ = 1, m = 0.3; contrast panels say `around m = ...`; prediction/contrast checkpointing | 0.1.0/0.1.1 full ok (17.6 h); 0.2.4 `--quick` ok (~15 s) |
+| 9 | interrupt `miras paper abm` with Ctrl-C, then rerun the same command | `Interrupted after k/46200`, exit status 130, then `resuming: k/46200 simulations already done` | ok (0.1.1) |
+| 10 | `miras paper longitudinal --init-study 5 --init-radii default,0.5` | compare convergence and stuck-chain rates across seeds | **0.2.4**: `default` 4/5 converged (1/20 stuck chains: seed 1); `r0.5` **5/5 converged** (0/20 stuck chains, `rhat(id)` 1.003–1.005) |
 
 Notes for reading the output:
 
@@ -174,6 +197,11 @@ another machine or seed, not changes of direction.
 | C23 | `miras commons identify --seed-group Valley --respondents 400` and `--waves 10` | a few minutes each on 8 cores | θ contraction, panel + records: 0.52 (400 respondents), 0.58 (10 waves), against 0.51; coverage 0.84 to 0.95 | as found (0.2.3; `docs/commons-identifiability.md`) |
 | C24 | `miras commons identify examples/extremes.json --mode all` | a few minutes on 8 cores | θ contraction 0.13 (survey) to 0.35 (panel + records); γ 0.79 to 0.97 | as found (0.2.3) |
 | C25 | `miras commons e1 --rho 0.7 --reps 25` with 0.2.3, then `analyze` | 25 min on 8 cores | references 0% / 98% / 25% / 25%; "How runs end": every group 98% sustained, 94% settled; single seeds 25% sustained, 27% low shortage, 66% settled | as found (0.2.3; `docs/commons-results-followups.md`, part f) |
+| C26 | `miras commons identify` with 0.2.4 network designs: `examples/extremes.json --mode all` (5 and 10 waves), `--seed-group Valley` (5 and 10 waves), `--seed-group Highland`, `--mode all` | ~5–6 min each on 8 cores | 5-wave `panel+water+network` θ contraction 0.74 (extremes), 0.73–0.84 (example), γ 0.97–0.98, coverage 0.81–0.97; 10-wave network panels drop ABC coverage to 0.71–0.80 | as found (0.2.4; `docs/commons-identifiability.md`, `docs/commons-results-v024.md`) |
+| C27 | `miras commons scenario examples/commons_scenario.json` and `examples/extremes.json` (default 2,000 steps vs `--steps 500`) | 75 s and ~1 min (27 s at 500) on 8 cores | 96–100% settled at 2,000 steps (vs 12–58% at 500 steps on `extremes.json`); Marginal adoption rises as runs settle | as found (0.2.4; `docs/commons-results-v024.md`) |
+| C28 | `miras commons e1 --rho 0.7 --reps 25 --on ownership_rejection`, then `analyze` against `e1-rho0.7_summary.csv` (D4c) | 27 min on 8 cores | single seeds 25% → 0% (best profile 100% → 0%, adoption gap −0.43 → −0.69, 99% settled); every group stays 98% | as found (0.2.4; `docs/commons-results-v024.md`) |
+| C29 | `miras commons scenario examples/commons_scenario.json --on within_group_status --target elite` and `--target peripheral` (D3b) | ~1 min each on 8 cores | elite beats peripheral when seeding Highland (scarcity Valley adoption 0.99 vs 0.81/0.71; plenty Highland originate 2% sustained) | as found (0.2.4; `docs/commons-results-v024.md`) |
+| C30 | `miras commons scenario examples/commons_scenario.json` and `examples/extremes.json` with `--on power_imposition` (D8) | ~1 min each on 8 cores | Riverside rises from 0.03 to 0.73–0.92 (shortage 0.20 → 0.11–0.14); powerful holdouts (Highland, Dominant) stay near 0 | as found (0.2.4; `docs/commons-results-v024.md`) |
 
 Notes for reading the output:
 

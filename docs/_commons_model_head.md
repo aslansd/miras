@@ -38,8 +38,11 @@ scarcity.
    - adopting a trait owned by another group is multiplied by 1 − ζ α_out,g
      (1 − ζ_ext α_out,g for an outside-owned trait, in every group).
 5. **Update** everyone at once and record adoption per group, stock, shortage,
-   mean payoffs and (0.2.3) each group's shortfall, 1 − water received / water
-   demanded.
+   mean payoffs, (0.2.3) each group's shortfall (1 − water received / water
+   demanded) and (0.2.4) per-group, per-step learning-event counts (`events`:
+   conformist/payoff/experimentation counts, switches, in-group social
+   adoptions, and switches toward the group majority; count-only, drawing no
+   random numbers).
 
 Sustainability threshold: demand ≤ recharge exactly when the adoption share
 reaches A* = (1 − ρ)/δ.
@@ -67,11 +70,15 @@ below 0.01). An unsettled run's outcome is provisional.
 
 ## Mechanism switches
 
-Every mechanism can be switched off (`Mechanisms().without(...)`, or
-`--off` on the command line): `tight_conformity`, `tight_sanctions`,
-`tight_caution`, `ingroup_value`, `outgroup_filter`, `ownership_bias`,
-`ownership_rejection` (off by default: D4c), `wealth_cost`,
-`power_prestige`, `power_share`.
+Every default mechanism can be switched off (`Mechanisms().without(...)`, or
+`--off` on the command line), and optional specification variants can be
+switched on (`Mechanisms().with_enabled(...)`, or `--on` on the command line):
+`tight_conformity`, `tight_sanctions`, `tight_caution`, `ingroup_value`,
+`outgroup_filter`, `ownership_bias`, `ownership_rejection` (off by default:
+D4c), `wealth_cost`, `power_prestige`, `power_share`, `within_group_status`
+(off by default: D3b, paired with `--target elite|peripheral`), and
+`power_imposition` (off by default: D8, powerful adopting groups compel
+adoption in weaker groups).
 
 ## Parameter overrides (0.2.2)
 

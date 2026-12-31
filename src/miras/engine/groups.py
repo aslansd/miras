@@ -50,10 +50,33 @@ class GroupedPopulation:
         return np.bincount(self.group, weights=np.asarray(x, float),
                            minlength=self.n_groups) / self.sizes
 
-    def random_members(self, groups):
-        """One uniformly random member of each group listed in `groups`."""
+    def random_members(self, groups, member_weights=None):
+        """One random member of each group listed in `groups`.
+
+        When `member_weights` is None (default), draws uniformly within each
+        group. Otherwise `member_weights` is a length-N array of non-negative
+        within-group prestige weights (specification variant D3b).
+        """
         groups = np.asarray(groups, dtype=int)
-        return self.start[groups] + (self.rng.random(groups.size) * self.sizes[groups]).astype(int)
+        if member_weights is None:
+            return self.start[groups] + (self.rng.random(groups.size) * self.sizes[groups]).astype(int)
+        w = np.asarray(member_weights, float)
+        if w.shape != (self.N,) or np.any(w < 0):
+            raise ValueError("member_weights must be a non-negative length-N array")
+        out = np.empty(groups.size, dtype=int)
+        cdfs = [None] * self.n_groups
+        u = self.rng.random(groups.size)
+        for idx, g in enumerate(groups):
+            cdf = cdfs[g]
+            if cdf is None:
+                s, e = self.start[g], self.start[g] + self.sizes[g]
+                wg = w[s:e]
+                tot = wg.sum()
+                cdf = np.cumsum(wg) / tot if tot > 0 else np.linspace(1 / self.sizes[g], 1.0, self.sizes[g])
+                cdfs[g] = cdf
+            out[idx] = self.start[g] + min(int(np.searchsorted(cdf, u[idx], side="right")),
+                                           self.sizes[g] - 1)
+        return out
 
     def sample_in_group(self, focal, n):
         """(len(focal), n) random members of each focal individual's group,

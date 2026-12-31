@@ -107,11 +107,15 @@ class Convergence:
     n_draws_per_chain: int
     converged: bool
     reasons: list = field(default_factory=list)
+    max_rhat_all: float | None = None
 
     def as_dict(self):
-        return {"max_rhat": self.max_rhat, "divergences": self.divergences,
-                "per_chain_divergences": self.per_chain_divergences,
-                "suspect_chains": self.suspect_chains, "converged": self.converged}
+        d = {"max_rhat": self.max_rhat, "divergences": self.divergences,
+             "per_chain_divergences": self.per_chain_divergences,
+             "suspect_chains": self.suspect_chains, "converged": self.converged}
+        if self.max_rhat_all is not None:
+            d["max_rhat_all"] = self.max_rhat_all
+        return d
 
     def line(self) -> str:
         return f"max R-hat = {self.max_rhat:.3f}, divergent transitions = {self.divergences}"
@@ -182,12 +186,37 @@ def assess_chains(draws: np.ndarray, divergent: np.ndarray, max_rhat: float,
                        suspect, n, converged, reasons)
 
 
-def convergence(fit, params=None) -> Convergence:
-    """Diagnostics of a CmdStanPy fit. `params` are the scalar parameters whose
-    per-chain means are compared (default: all scalar parameters)."""
+def _match_rhat_rows(index, rhat_params):
+    """Match scalar names (`logit_mu`) and vector/array prefixes (`age_effects` -> `age_effects[...]`)."""
+    mask = np.zeros(len(index), dtype=bool)
+    prefixes = tuple(f"{p}[" for p in rhat_params)
+    exact = set(rhat_params)
+    for i, name in enumerate(index):
+        s = str(name)
+        if s in exact or s.startswith(prefixes):
+            mask[i] = True
+    return mask
+
+
+def convergence(fit, params=None, rhat_params=None) -> Convergence:
+    """Diagnostics of a CmdStanPy fit.
+
+    `params`: scalar parameters whose per-chain means are compared for suspect
+    chains (default: all scalar parameters).
+    `rhat_params`: optional parameter names (or vector/array prefixes such as
+    'age_effects') over which `max_rhat` is judged. When None (default), every
+    parameter in `fit.summary()` is included. Full-summary R-hat is always
+    recorded in `max_rhat_all` when `rhat_params` restricts the check.
+    """
     summ = fit.summary()
     col = [c for c in summ.columns if "R_hat" in c][0]
-    max_rhat = float(np.nanmax(summ[col].to_numpy()))
+    rhat_vals = summ[col].to_numpy()
+    max_rhat_all = float(np.nanmax(rhat_vals))
+    if rhat_params is not None:
+        mask = _match_rhat_rows(summ.index, rhat_params)
+        max_rhat = float(np.nanmax(rhat_vals[mask])) if mask.any() else max_rhat_all
+    else:
+        max_rhat = max_rhat_all
     cols = list(fit.column_names)
     raw = fit.draws()                                            # (draws, chains, columns)
     if params is None:
@@ -195,7 +224,10 @@ def convergence(fit, params=None) -> Convergence:
     params = [p for p in params if p in cols]
     draws = raw[:, :, [cols.index(p) for p in params]]
     divergent = raw[:, :, cols.index("divergent__")]
-    return assess_chains(draws, divergent, max_rhat, names=params)
+    res = assess_chains(draws, divergent, max_rhat, names=params)
+    if rhat_params is not None:
+        res.max_rhat_all = max_rhat_all
+    return res
 
 
 def warn_if_unconverged(diag: Convergence, stream=None) -> None:

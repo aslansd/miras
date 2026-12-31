@@ -185,16 +185,93 @@ unequal power, who goes short shows clearly in who adopts.
    practice is a sizeable minority, or data on learning itself (next
    section).
 
-## What would recover conformity better
+## Network questions: recovering conformity directly (0.2.4, December 2026)
 
-Not yet tested, because the model does not yet record what such data would
-measure:
+From 0.2.4, `CommonsModel.run()` records per-step, per-group counts of social
+learning events (`CommonsResult.events`, count-only so random numbers and all
+0.2.3 numbers stay identical). Three network designs share the same 12,000-run
+reference table as the four 0.2.3 designs:
 
-- **Network questions**: whom people learned the practice from, and whether
-  they changed to match their group. Conformity predicts copying the local
-  majority regardless of payoffs; payoff-based learning predicts copying
-  those who do better. The model would need to record each learning event
-  (conformist or payoff-based, in-group or out-group), planned for 0.2.4.
+- **`network`**: the endline survey plus, for each group over the final
+  inter-wave interval, the share of social adopters naming an in-group source
+  and the share of social switchers moving toward their group's majority
+  (9 numbers for 3 groups, 12 for 4 groups);
+- **`panel+network`**: the repeated survey plus both network shares for every
+  inter-wave interval (45 or 60 numbers at 5 waves);
+- **`panel+water+network`**: the panel plus water-delivery records and both
+  network shares at every wave (60 or 80 numbers at 5 waves).
+
+Commands (about 5–6 minutes each on 8 cores):
+
+```
+miras commons identify examples/extremes.json --mode all --cores 8
+miras commons identify examples/extremes.json --mode all --waves 10 --cores 8
+miras commons identify --seed-group Valley --cores 8
+miras commons identify --seed-group Valley --waves 10 --cores 8
+miras commons identify --seed-group Highland --cores 8
+miras commons identify --mode all --cores 8
+```
+
+### Results with network designs (5 waves, 12,000 simulations each)
+
+Contraction (90% interval coverage in brackets):
+
+| society & start | design | conformity θ | water shares γ | value of water λ₀ | findings |
+| --- | --- | --- | --- | --- | --- |
+| extremes (all) | panel+water | 0.35 (0.86) | 0.97 (0.86) | 0.80 (0.95) | none |
+| extremes (all) | network | 0.38 (0.91) | 0.82 (0.94) | 0.48 (0.88) | none |
+| extremes (all) | panel+network | **0.74** (0.88) | 0.89 (0.83) | 0.65 (0.81) | none |
+| extremes (all) | panel+water+network | **0.74** (0.86) | **0.97** (0.81) | **0.83** (0.87) | none |
+| example (Valley) | panel+water | 0.51 (0.92) | 0.98 (0.87) | 0.61 (0.92) | none |
+| example (Valley) | network | 0.61 (0.94) | 0.65 (0.96) | 0.41 (0.92) | `NOT_IDENTIFIED (lambda0)` |
+| example (Valley) | panel+network | **0.80** (0.84) | 0.72 (0.89) | 0.49 (0.94) | none |
+| example (Valley) | panel+water+network | **0.82** (0.82) | **0.98** (0.86) | **0.69** (0.89) | none |
+| example (Highland) | panel+water | 0.49 (0.89) | 0.99 (0.88) | 0.52 (0.93) | none |
+| example (Highland) | network | 0.55 (0.92) | 0.56 (0.90) | 0.34 (0.92) | `NOT_IDENTIFIED (lambda0)` |
+| example (Highland) | panel+network | **0.72** (0.92) | 0.63 (0.82) | 0.46 (0.91) | none |
+| example (Highland) | panel+water+network | **0.73** (0.90) | **0.98** (0.88) | **0.61** (0.93) | none |
+| example (all) | panel+water | 0.62 (0.92) | 0.97 (0.89) | 0.65 (0.93) | none |
+| example (all) | network | 0.69 (0.90) | 0.66 (0.94) | 0.44 (0.95) | `NOT_IDENTIFIED (lambda0)` |
+| example (all) | panel+network | **0.83** (0.90) | 0.75 (0.85) | 0.54 (0.88) | none |
+| example (all) | panel+water+network | **0.84** (0.86) | **0.97** (0.88) | **0.72** (0.90) | none |
+
+### Ten waves with network questions (dimensionality limit of rejection ABC)
+
+| society & start | design (columns) | θ contraction (cov) | γ contraction (cov) | λ₀ contraction (cov) |
+| --- | --- | --- | --- | --- |
+| extremes (all, 10w) | panel+water (80) | 0.52 (0.89) | 0.98 (0.82) | 0.84 (0.84) |
+| extremes (all, 10w) | panel+network (120) | 0.77 (0.79) | 0.89 (0.78) | 0.69 (0.77) |
+| extremes (all, 10w) | panel+water+network (160) | 0.79 (0.77) | 0.98 (0.71) | 0.85 (0.80) |
+| example (Valley, 10w) | panel+water (60) | 0.58 (0.92) | 0.99 (0.84) | 0.66 (0.92) |
+| example (Valley, 10w) | panel+network (90) | 0.81 (0.72) | 0.71 (0.82) | 0.56 (0.87) |
+| example (Valley, 10w) | panel+water+network (120) | 0.83 (0.77) | 0.99 (0.71) | 0.74 (0.88) |
+
+### What the 0.2.4 runs add
+
+8. **Network questions solve conformity identifiability—even in the extreme
+   groups.** Recording each inter-wave interval's in-group adoption share and
+   majority-switch share lifts θ contraction in `examples/extremes.json` from
+   0.35 (`panel+water`) to **0.74** (`panel+network` and `panel+water+network`),
+   because tight groups that suppress the minority still reveal how strongly
+   conformist switching pulls deviants back during early waves. In the
+   example scenario, even a single endline `network` survey on Valley (9
+   numbers, θ contraction **0.61**, coverage 0.94) outperforms ten waves of
+   adoption surveys plus water records (60 numbers, 0.58).
+9. **Recommended design (updated for 0.2.4):** five waves of adoption surveys
+   paired with water-delivery records and network questions
+   (`panel+water+network`). Across every starting point and both societies it
+   recovers water shares almost completely (0.97–0.98), conformity strongly
+   (0.73–0.84), and saved-water valuation moderately to well (0.61–0.83),
+   with honest 90% coverage (0.81–0.93) and zero findings.
+10. **Curse of dimensionality at 10 waves.** Adding 10 waves of network
+    questions yields only +0.01 to +0.05 extra θ contraction over 5 waves
+    while pushing the summary vector to 90–160 columns, where rejection ABC
+    at 12,000 simulations becomes overconfident (90% coverage drops to
+    0.71–0.80). High-dimensional panels motivate neural posterior estimation
+    (`sbi`, on the roadmap).
+
+### What remains untested
+
 - **Measures of social disapproval**: how strongly deviants are sanctioned
   (σ in the model). Sanctions are part of tightness, not of θ, so this would
   separate the two components of tightness rather than measure θ.
@@ -202,12 +279,12 @@ measure:
 ## Caveats
 
 - Two societies (the example scenario and the extreme groups), one stress
-  level (ρ = 0.7), 500 steps. Respondents (100, 400) and waves (5, 10) were
-  varied for one starting point only.
+  level (ρ = 0.7), 500 steps.
 - Priors matter: a narrower prior on λ₀ (if the value of water can be
   measured separately) would leave more information for θ.
-- With fewer than about 10,000 simulations the richer designs (15 and 30
-  numbers) gave unstable contractions and coverage as low as 0.72 (a
-  3,000-simulation trial); 12,000 is the default.
+- Rejection ABC loses calibration when the number of summaries grows large
+  relative to the reference table: 12,000 simulations are well calibrated up
+  to about 60–80 summaries (5-wave `panel+water+network`, coverage 0.81–0.93),
+  but under-cover (0.71–0.80) at 90–160 summaries (10-wave network panels).
 - The model is a tool for thinking about mechanisms and about study design,
   not a model of any real basin.

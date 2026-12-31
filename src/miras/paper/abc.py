@@ -139,28 +139,49 @@ def first_n(df, n, label):
     return df.head(n)
 
 
-def predict(pool, df, seed, legacy):
+def predict(pool, df, seed, legacy, checkpoint=None):
+    """Run posterior predictive simulations, optionally checkpointing progress."""
     if df is None:
         return None
     params = df[["N", "n_groups", "n_steps", "n_burn_in", "n_mod", "m_const", "mu", "theta", "r_dist"]]
     tasks = [(r, g, legacy) for r, g in zip(_rows(params), spawn_rngs(seed, len(df)))]
-    return np.array(pool.map(_pred_job, tasks))
+    out = np.full(len(tasks), np.nan)
+    n_done = 0
+    state = checkpoint.load() if checkpoint else None
+    if state is not None:
+        out, n_done = state["preds"], int(state["n_done"])
+        print(f"  resuming predictions: {n_done}/{len(tasks)} simulations already done", flush=True)
+    try:
+        for val in pool.imap(_pred_job, tasks[n_done:], chunksize=4):
+            out[n_done] = val
+            n_done += 1
+            if checkpoint and checkpoint.due():
+                checkpoint.save(preds=out, n_done=np.array(n_done))
+    except KeyboardInterrupt:
+        if checkpoint:
+            checkpoint.save(preds=out, n_done=np.array(n_done))
+            print(interrupted_message(n_done, len(tasks), checkpoint.path))
+        raise
+    if checkpoint:
+        checkpoint.save(preds=out, n_done=np.array(n_done))
+    return out
 
 
-def centred_contrasts(pool, post, n, seed, legacy, label):
+def centred_contrasts(pool, post, n, seed, legacy, label, make_ckpt=None):
     """Effect of changing migration by +/-0.1 around where the posterior
     actually lands: take the posterior rows at its most common migration value
     m*, simulate them at m*, m* + 0.1 and m* - 0.1 (theta and everything else
     unchanged), and return (m*, up, down) with up = F(m* + 0.1) - F(m*).
     A direction that would leave the prior grid [0, 0.4] is None."""
+    ck = make_ckpt if make_ckpt is not None else (lambda name: None)
     m_star = float(post["m_const"].round(10).mode().iloc[0])
     base = first_n(post[np.isclose(post["m_const"], m_star)], n, f"{label} m={m_star:g}")
-    f0 = predict(pool, base, seed, legacy)
+    f0 = predict(pool, base, seed, legacy, ck(f"contrast_{label}_base"))
     up = down = None
     if m_star + 0.1 <= M_GRID.max() + 1e-9:
-        up = predict(pool, shift_m(base, 0.1), seed + 1, legacy) - f0
+        up = predict(pool, shift_m(base, 0.1), seed + 1, legacy, ck(f"contrast_{label}_up")) - f0
     if m_star - 0.1 >= M_GRID.min() - 1e-9:
-        down = predict(pool, shift_m(base, -0.1), seed + 2, legacy) - f0
+        down = predict(pool, shift_m(base, -0.1), seed + 2, legacy, ck(f"contrast_{label}_down")) - f0
     return m_star, up, down
 
 
@@ -322,38 +343,53 @@ def main(argv=None):
         R["post_un"] = rejection(jobs_un, diff_un, args.n_accept)
         R["post_c"] = rejection(jobs_c, diff_c, args.n_accept)
 
-        # --- Posterior predictions (Fst in the last year) ---
+        # --- Posterior predictions (Fst in the last year; checkpointed) ---
+        pred_key = dict(ckpt_key, n_accept=args.n_accept, post_pred_n=args.post_pred_n,
+                        paper_contrasts=args.paper_contrasts)
+        def _pred_ckpt(stage):
+            c = Checkpoint(os.path.join(args.outdir, f"abc_checkpoint_{stage}.npz"),
+                           dict(pred_key, stage=stage))
+            if args.fresh:
+                c.remove()
+            ckpts[stage] = c
+            return c
+
         n = args.post_pred_n
         print("Posterior predictions ...")
-        R["last_fst_un"] = predict(pool, first_n(R["post_un"], n, "unbiased"), args.seed + 5, legacy)
-        R["last_fst_c"] = predict(pool, first_n(R["post_c"], n, "conformist"), args.seed + 6, legacy)
+        R["last_fst_un"] = predict(pool, first_n(R["post_un"], n, "unbiased"), args.seed + 5,
+                                   legacy, _pred_ckpt("pred_un"))
+        R["last_fst_c"] = predict(pool, first_n(R["post_c"], n, "conformist"), args.seed + 6,
+                                  legacy, _pred_ckpt("pred_c"))
 
         # --- Contrasts: effect of changing migration by 10 percentage points ---
         print("Contrasts ...")
         if args.paper_contrasts:
-            # The original scheme, hard-coded around the cells the paper's
-            # posterior landed on (m = 0.2/0.3 unbiased; m = 0.1 conformist).
             pu = R["post_un"]
             post_02 = pu[np.isclose(pu["m_const"], 0.2)]
             post_03 = pu[np.isclose(pu["m_const"], 0.3)]
             post_01 = shift_m(post_02, -0.1)
-            f01 = predict(pool, first_n(post_01, n, "unbiased m=0.1"), args.seed + 7, legacy)
-            f02 = predict(pool, first_n(post_02, n, "unbiased m=0.2"), args.seed + 8, legacy)
-            f03 = predict(pool, first_n(post_03, n, "unbiased m=0.3"), args.seed + 9, legacy)
+            f01 = predict(pool, first_n(post_01, n, "unbiased m=0.1"), args.seed + 7, legacy,
+                          _pred_ckpt("paper_un_01"))
+            f02 = predict(pool, first_n(post_02, n, "unbiased m=0.2"), args.seed + 8, legacy,
+                          _pred_ckpt("paper_un_02"))
+            f03 = predict(pool, first_n(post_03, n, "unbiased m=0.3"), args.seed + 9, legacy,
+                          _pred_ckpt("paper_un_03"))
             post_02_c = shift_m(R["post_c"], 0.1)
             post_03_c = shift_m(post_02_c, 0.1)
             fc01 = R["last_fst_c"]
-            fc02 = predict(pool, first_n(post_02_c, n, "conformist m+0.1"), args.seed + 10, legacy)
-            fc03 = predict(pool, first_n(post_03_c, n, "conformist m+0.2"), args.seed + 11, legacy)
+            fc02 = predict(pool, first_n(post_02_c, n, "conformist m+0.1"), args.seed + 10, legacy,
+                           _pred_ckpt("paper_c_02"))
+            fc03 = predict(pool, first_n(post_03_c, n, "conformist m+0.2"), args.seed + 11, legacy,
+                           _pred_ckpt("paper_c_03"))
             sub = lambda a, b: None if a is None or b is None else a - b
             R["diff_un_up"], R["diff_un_down"] = sub(f03, f02), sub(f01, f02)
             R["diff_c_up"], R["diff_c_down"] = sub(fc03, fc02), sub(fc01, fc02)
             R["centre_un"], R["centre_c"] = 0.2, None
         else:
             R["centre_un"], R["diff_un_up"], R["diff_un_down"] = centred_contrasts(
-                pool, R["post_un"], n, args.seed + 7, legacy, "unbiased")
+                pool, R["post_un"], n, args.seed + 7, legacy, "unbiased", _pred_ckpt)
             R["centre_c"], R["diff_c_up"], R["diff_c_down"] = centred_contrasts(
-                pool, R["post_c"], n, args.seed + 10, legacy, "conformist")
+                pool, R["post_c"], n, args.seed + 10, legacy, "conformist", _pred_ckpt)
             print(f"  contrasts centred on the posterior's migration value: "
                   f"m = {R['centre_un']:g} (unbiased), m = {R['centre_c']:g} (conformist)")
 

@@ -5,7 +5,7 @@ See the model specification (September 2026) for the design and the
 decisions behind it.
 """
 from .model import (NONE, OUTSIDE, CommonsModel, CommonsResult, Group, Innovation, Learning,
-                    Mechanisms, Resource, Seeding, gini)
+                    LearningEvents, Mechanisms, Resource, Seeding, gini)
 
-__all__ = ["CommonsModel", "CommonsResult", "Group", "Innovation", "Learning", "Mechanisms",
-           "Resource", "Seeding", "gini", "NONE", "OUTSIDE"]
+__all__ = ["CommonsModel", "CommonsResult", "Group", "Innovation", "Learning", "LearningEvents",
+           "Mechanisms", "Resource", "Seeding", "gini", "NONE", "OUTSIDE"]
