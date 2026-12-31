@@ -26,7 +26,9 @@
       400,
       500
     ],
-    "off": []
+    "off": [],
+    "on": [],
+    "target": "random"
   },
   "designs": {
     "survey": {
@@ -105,7 +107,9 @@
             400,
             500
           ],
-          "off": []
+          "off": [],
+          "on": [],
+          "target": "random"
         },
         "n_reference": 12000,
         "accept": 0.05,
@@ -194,7 +198,9 @@
             400,
             500
           ],
-          "off": []
+          "off": [],
+          "on": [],
+          "target": "random"
         },
         "n_reference": 12000,
         "accept": 0.05,
@@ -281,7 +287,9 @@
             400,
             500
           ],
-          "off": []
+          "off": [],
+          "on": [],
+          "target": "random"
         },
         "n_reference": 12000,
         "accept": 0.05,
@@ -388,13 +396,374 @@
             400,
             500
           ],
-          "off": []
+          "off": [],
+          "on": [],
+          "target": "random"
         },
         "n_reference": 12000,
         "accept": 0.05,
         "adjusted": true,
         "n_test": 100,
         "design": "panel+water"
+      }
+    },
+    "network": {
+      "parameters": [
+        {
+          "name": "theta",
+          "contraction": 0.38244908793398463,
+          "coverage90": 0.91,
+          "bias": 0.027152468850641293
+        },
+        {
+          "name": "gamma_share",
+          "contraction": 0.8161420889407512,
+          "coverage90": 0.94,
+          "bias": -0.015671444914386753
+        },
+        {
+          "name": "lambda0",
+          "contraction": 0.4808664527272844,
+          "coverage90": 0.88,
+          "bias": 0.032525251945320924
+        }
+      ],
+      "findings": [],
+      "info": {
+        "method": "rejection",
+        "summaries": [
+          "adoption_w5_Dominant",
+          "adoption_w5_Marginal",
+          "adoption_w5_Open",
+          "adoption_w5_Closed",
+          "ingroup_src_w5_Dominant",
+          "ingroup_src_w5_Marginal",
+          "ingroup_src_w5_Open",
+          "ingroup_src_w5_Closed",
+          "maj_switch_w5_Dominant",
+          "maj_switch_w5_Marginal",
+          "maj_switch_w5_Open",
+          "maj_switch_w5_Closed"
+        ],
+        "priors": {
+          "theta": "Uniform(low=1.0, high=3.0)",
+          "gamma_share": "Uniform(low=0.0, high=2.0)",
+          "lambda0": "LogUniform(low=1.0, high=16.0)"
+        },
+        "simulator": {
+          "simulator": "miras.commons.identify.CommonsSimulator",
+          "groups": [
+            "Dominant",
+            "Marginal",
+            "Open",
+            "Closed"
+          ],
+          "seeding": {
+            "mode": "all",
+            "seed_index": 0,
+            "timing": "scarcity"
+          },
+          "parameters": [
+            "theta",
+            "gamma_share",
+            "lambda0"
+          ],
+          "n_steps": 500,
+          "n_respondents": 100,
+          "waves": [
+            100,
+            200,
+            300,
+            400,
+            500
+          ],
+          "off": [],
+          "on": [],
+          "target": "random"
+        },
+        "n_reference": 12000,
+        "accept": 0.05,
+        "adjusted": true,
+        "n_test": 100,
+        "design": "network"
+      }
+    },
+    "panel+network": {
+      "parameters": [
+        {
+          "name": "theta",
+          "contraction": 0.7361841836037176,
+          "coverage90": 0.88,
+          "bias": -0.04347938512734588
+        },
+        {
+          "name": "gamma_share",
+          "contraction": 0.8895380556521516,
+          "coverage90": 0.83,
+          "bias": 0.07624240221014374
+        },
+        {
+          "name": "lambda0",
+          "contraction": 0.6522948743469834,
+          "coverage90": 0.81,
+          "bias": 0.16102373366717151
+        }
+      ],
+      "findings": [],
+      "info": {
+        "method": "rejection",
+        "summaries": [
+          "adoption_w1_Dominant",
+          "adoption_w1_Marginal",
+          "adoption_w1_Open",
+          "adoption_w1_Closed",
+          "ingroup_src_w1_Dominant",
+          "ingroup_src_w1_Marginal",
+          "ingroup_src_w1_Open",
+          "ingroup_src_w1_Closed",
+          "maj_switch_w1_Dominant",
+          "maj_switch_w1_Marginal",
+          "maj_switch_w1_Open",
+          "maj_switch_w1_Closed",
+          "adoption_w2_Dominant",
+          "adoption_w2_Marginal",
+          "adoption_w2_Open",
+          "adoption_w2_Closed",
+          "ingroup_src_w2_Dominant",
+          "ingroup_src_w2_Marginal",
+          "ingroup_src_w2_Open",
+          "ingroup_src_w2_Closed",
+          "maj_switch_w2_Dominant",
+          "maj_switch_w2_Marginal",
+          "maj_switch_w2_Open",
+          "maj_switch_w2_Closed",
+          "adoption_w3_Dominant",
+          "adoption_w3_Marginal",
+          "adoption_w3_Open",
+          "adoption_w3_Closed",
+          "ingroup_src_w3_Dominant",
+          "ingroup_src_w3_Marginal",
+          "ingroup_src_w3_Open",
+          "ingroup_src_w3_Closed",
+          "maj_switch_w3_Dominant",
+          "maj_switch_w3_Marginal",
+          "maj_switch_w3_Open",
+          "maj_switch_w3_Closed",
+          "adoption_w4_Dominant",
+          "adoption_w4_Marginal",
+          "adoption_w4_Open",
+          "adoption_w4_Closed",
+          "ingroup_src_w4_Dominant",
+          "ingroup_src_w4_Marginal",
+          "ingroup_src_w4_Open",
+          "ingroup_src_w4_Closed",
+          "maj_switch_w4_Dominant",
+          "maj_switch_w4_Marginal",
+          "maj_switch_w4_Open",
+          "maj_switch_w4_Closed",
+          "adoption_w5_Dominant",
+          "adoption_w5_Marginal",
+          "adoption_w5_Open",
+          "adoption_w5_Closed",
+          "ingroup_src_w5_Dominant",
+          "ingroup_src_w5_Marginal",
+          "ingroup_src_w5_Open",
+          "ingroup_src_w5_Closed",
+          "maj_switch_w5_Dominant",
+          "maj_switch_w5_Marginal",
+          "maj_switch_w5_Open",
+          "maj_switch_w5_Closed"
+        ],
+        "priors": {
+          "theta": "Uniform(low=1.0, high=3.0)",
+          "gamma_share": "Uniform(low=0.0, high=2.0)",
+          "lambda0": "LogUniform(low=1.0, high=16.0)"
+        },
+        "simulator": {
+          "simulator": "miras.commons.identify.CommonsSimulator",
+          "groups": [
+            "Dominant",
+            "Marginal",
+            "Open",
+            "Closed"
+          ],
+          "seeding": {
+            "mode": "all",
+            "seed_index": 0,
+            "timing": "scarcity"
+          },
+          "parameters": [
+            "theta",
+            "gamma_share",
+            "lambda0"
+          ],
+          "n_steps": 500,
+          "n_respondents": 100,
+          "waves": [
+            100,
+            200,
+            300,
+            400,
+            500
+          ],
+          "off": [],
+          "on": [],
+          "target": "random"
+        },
+        "n_reference": 12000,
+        "accept": 0.05,
+        "adjusted": true,
+        "n_test": 100,
+        "design": "panel+network"
+      }
+    },
+    "panel+water+network": {
+      "parameters": [
+        {
+          "name": "theta",
+          "contraction": 0.7390314133054966,
+          "coverage90": 0.86,
+          "bias": -0.03260779783496444
+        },
+        {
+          "name": "gamma_share",
+          "contraction": 0.9665818161722375,
+          "coverage90": 0.81,
+          "bias": 0.050285832529512485
+        },
+        {
+          "name": "lambda0",
+          "contraction": 0.8338195726271624,
+          "coverage90": 0.87,
+          "bias": 0.06032935018205123
+        }
+      ],
+      "findings": [],
+      "info": {
+        "method": "rejection",
+        "summaries": [
+          "adoption_w1_Dominant",
+          "adoption_w1_Marginal",
+          "adoption_w1_Open",
+          "adoption_w1_Closed",
+          "shortfall_w1_Dominant",
+          "shortfall_w1_Marginal",
+          "shortfall_w1_Open",
+          "shortfall_w1_Closed",
+          "ingroup_src_w1_Dominant",
+          "ingroup_src_w1_Marginal",
+          "ingroup_src_w1_Open",
+          "ingroup_src_w1_Closed",
+          "maj_switch_w1_Dominant",
+          "maj_switch_w1_Marginal",
+          "maj_switch_w1_Open",
+          "maj_switch_w1_Closed",
+          "adoption_w2_Dominant",
+          "adoption_w2_Marginal",
+          "adoption_w2_Open",
+          "adoption_w2_Closed",
+          "shortfall_w2_Dominant",
+          "shortfall_w2_Marginal",
+          "shortfall_w2_Open",
+          "shortfall_w2_Closed",
+          "ingroup_src_w2_Dominant",
+          "ingroup_src_w2_Marginal",
+          "ingroup_src_w2_Open",
+          "ingroup_src_w2_Closed",
+          "maj_switch_w2_Dominant",
+          "maj_switch_w2_Marginal",
+          "maj_switch_w2_Open",
+          "maj_switch_w2_Closed",
+          "adoption_w3_Dominant",
+          "adoption_w3_Marginal",
+          "adoption_w3_Open",
+          "adoption_w3_Closed",
+          "shortfall_w3_Dominant",
+          "shortfall_w3_Marginal",
+          "shortfall_w3_Open",
+          "shortfall_w3_Closed",
+          "ingroup_src_w3_Dominant",
+          "ingroup_src_w3_Marginal",
+          "ingroup_src_w3_Open",
+          "ingroup_src_w3_Closed",
+          "maj_switch_w3_Dominant",
+          "maj_switch_w3_Marginal",
+          "maj_switch_w3_Open",
+          "maj_switch_w3_Closed",
+          "adoption_w4_Dominant",
+          "adoption_w4_Marginal",
+          "adoption_w4_Open",
+          "adoption_w4_Closed",
+          "shortfall_w4_Dominant",
+          "shortfall_w4_Marginal",
+          "shortfall_w4_Open",
+          "shortfall_w4_Closed",
+          "ingroup_src_w4_Dominant",
+          "ingroup_src_w4_Marginal",
+          "ingroup_src_w4_Open",
+          "ingroup_src_w4_Closed",
+          "maj_switch_w4_Dominant",
+          "maj_switch_w4_Marginal",
+          "maj_switch_w4_Open",
+          "maj_switch_w4_Closed",
+          "adoption_w5_Dominant",
+          "adoption_w5_Marginal",
+          "adoption_w5_Open",
+          "adoption_w5_Closed",
+          "shortfall_w5_Dominant",
+          "shortfall_w5_Marginal",
+          "shortfall_w5_Open",
+          "shortfall_w5_Closed",
+          "ingroup_src_w5_Dominant",
+          "ingroup_src_w5_Marginal",
+          "ingroup_src_w5_Open",
+          "ingroup_src_w5_Closed",
+          "maj_switch_w5_Dominant",
+          "maj_switch_w5_Marginal",
+          "maj_switch_w5_Open",
+          "maj_switch_w5_Closed"
+        ],
+        "priors": {
+          "theta": "Uniform(low=1.0, high=3.0)",
+          "gamma_share": "Uniform(low=0.0, high=2.0)",
+          "lambda0": "LogUniform(low=1.0, high=16.0)"
+        },
+        "simulator": {
+          "simulator": "miras.commons.identify.CommonsSimulator",
+          "groups": [
+            "Dominant",
+            "Marginal",
+            "Open",
+            "Closed"
+          ],
+          "seeding": {
+            "mode": "all",
+            "seed_index": 0,
+            "timing": "scarcity"
+          },
+          "parameters": [
+            "theta",
+            "gamma_share",
+            "lambda0"
+          ],
+          "n_steps": 500,
+          "n_respondents": 100,
+          "waves": [
+            100,
+            200,
+            300,
+            400,
+            500
+          ],
+          "off": [],
+          "on": [],
+          "target": "random"
+        },
+        "n_reference": 12000,
+        "accept": 0.05,
+        "adjusted": true,
+        "n_test": 100,
+        "design": "panel+water+network"
       }
     }
   }

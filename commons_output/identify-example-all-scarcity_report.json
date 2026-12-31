@@ -25,28 +25,30 @@
       400,
       500
     ],
-    "off": []
+    "off": [],
+    "on": [],
+    "target": "random"
   },
   "designs": {
     "survey": {
       "parameters": [
         {
           "name": "theta",
-          "contraction": 0.3842552906263402,
+          "contraction": 0.38425529062993,
           "coverage90": 0.89,
-          "bias": -0.002066982692404315
+          "bias": -0.00206698268855111
         },
         {
           "name": "gamma_share",
-          "contraction": 0.5905652106655678,
+          "contraction": 0.590565210663684,
           "coverage90": 0.94,
-          "bias": -0.015150744512818504
+          "bias": -0.015150744513732968
         },
         {
           "name": "lambda0",
-          "contraction": 0.30911290103467204,
+          "contraction": 0.3091129010325646,
           "coverage90": 0.97,
-          "bias": -0.02801906106207367
+          "bias": -0.02801906106096701
         }
       ],
       "findings": [
@@ -58,7 +60,7 @@
           ],
           "what": "The posterior for lambda0 is close to its prior (contraction 0.09 in this region): these summaries carry little information about it, alone or in combination with other parameters.",
           "evidence": {
-            "contraction": 0.09286529405438146,
+            "contraction": 0.09286529405135777,
             "n": 34
           },
           "where": "gamma_share < 0.703"
@@ -102,7 +104,9 @@
             400,
             500
           ],
-          "off": []
+          "off": [],
+          "on": [],
+          "target": "random"
         },
         "n_reference": 12000,
         "accept": 0.05,
@@ -115,21 +119,21 @@
       "parameters": [
         {
           "name": "theta",
-          "contraction": 0.4140594277301321,
+          "contraction": 0.4140594277301346,
           "coverage90": 0.91,
-          "bias": -0.0007446530075589475
+          "bias": -0.0007446530075803326
         },
         {
           "name": "gamma_share",
-          "contraction": 0.8710852243548121,
+          "contraction": 0.871085224354145,
           "coverage90": 0.93,
-          "bias": 0.04196182478975152
+          "bias": 0.04196182479038412
         },
         {
           "name": "lambda0",
-          "contraction": 0.53254656210346,
+          "contraction": 0.5325465621034795,
           "coverage90": 0.95,
-          "bias": 0.018756970256705228
+          "bias": 0.018756970256577254
         }
       ],
       "findings": [],
@@ -174,7 +178,9 @@
             400,
             500
           ],
-          "off": []
+          "off": [],
+          "on": [],
+          "target": "random"
         },
         "n_reference": 12000,
         "accept": 0.05,
@@ -187,21 +193,21 @@
       "parameters": [
         {
           "name": "theta",
-          "contraction": 0.5669747895999813,
+          "contraction": 0.5669747895998151,
           "coverage90": 0.93,
-          "bias": 0.026668053629888368
+          "bias": 0.026668053630444416
         },
         {
           "name": "gamma_share",
-          "contraction": 0.694104608090598,
+          "contraction": 0.6941046080901789,
           "coverage90": 0.91,
-          "bias": -0.0005509318021542531
+          "bias": -0.0005509318031596277
         },
         {
           "name": "lambda0",
-          "contraction": 0.42111595286995057,
+          "contraction": 0.4211159528699573,
           "coverage90": 0.95,
-          "bias": -0.0584718822765785
+          "bias": -0.05847188227638627
         }
       ],
       "findings": [
@@ -213,7 +219,7 @@
           ],
           "what": "The posterior for lambda0 is close to its prior (contraction 0.15 in this region): these summaries carry little information about it, alone or in combination with other parameters.",
           "evidence": {
-            "contraction": 0.14698898121613788,
+            "contraction": 0.14698898121613804,
             "n": 34
           },
           "where": "gamma_share < 0.703"
@@ -269,7 +275,9 @@
             400,
             500
           ],
-          "off": []
+          "off": [],
+          "on": [],
+          "target": "random"
         },
         "n_reference": 12000,
         "accept": 0.05,
@@ -282,21 +290,21 @@
       "parameters": [
         {
           "name": "theta",
-          "contraction": 0.6229438819563438,
+          "contraction": 0.6229438819563436,
           "coverage90": 0.92,
-          "bias": 0.04674312288543932
+          "bias": 0.0467431228854394
         },
         {
           "name": "gamma_share",
           "contraction": 0.969968047841009,
           "coverage90": 0.89,
-          "bias": -0.009509901094926004
+          "bias": -0.009509901094925726
         },
         {
           "name": "lambda0",
-          "contraction": 0.6474441338667163,
+          "contraction": 0.647444133866716,
           "coverage90": 0.93,
-          "bias": -0.014847349204185463
+          "bias": -0.01484734920418579
         }
       ],
       "findings": [],
@@ -365,13 +373,347 @@
             400,
             500
           ],
-          "off": []
+          "off": [],
+          "on": [],
+          "target": "random"
         },
         "n_reference": 12000,
         "accept": 0.05,
         "adjusted": true,
         "n_test": 100,
         "design": "panel+water"
+      }
+    },
+    "network": {
+      "parameters": [
+        {
+          "name": "theta",
+          "contraction": 0.6851411054156219,
+          "coverage90": 0.9,
+          "bias": 0.05951000528670042
+        },
+        {
+          "name": "gamma_share",
+          "contraction": 0.6573689134555926,
+          "coverage90": 0.94,
+          "bias": 0.02875406007287773
+        },
+        {
+          "name": "lambda0",
+          "contraction": 0.4361390402067075,
+          "coverage90": 0.95,
+          "bias": -0.06101305511994671
+        }
+      ],
+      "findings": [
+        {
+          "id": "NOT_IDENTIFIED",
+          "severity": "warning",
+          "params": [
+            "lambda0"
+          ],
+          "what": "The posterior for lambda0 is close to its prior (contraction 0.15 in this region): these summaries carry little information about it, alone or in combination with other parameters.",
+          "evidence": {
+            "contraction": 0.1501334270876356,
+            "n": 34
+          },
+          "where": "gamma_share < 0.703"
+        }
+      ],
+      "info": {
+        "method": "rejection",
+        "summaries": [
+          "adoption_w5_Highland",
+          "adoption_w5_Valley",
+          "adoption_w5_Riverside",
+          "ingroup_src_w5_Highland",
+          "ingroup_src_w5_Valley",
+          "ingroup_src_w5_Riverside",
+          "maj_switch_w5_Highland",
+          "maj_switch_w5_Valley",
+          "maj_switch_w5_Riverside"
+        ],
+        "priors": {
+          "theta": "Uniform(low=1.0, high=3.0)",
+          "gamma_share": "Uniform(low=0.0, high=2.0)",
+          "lambda0": "LogUniform(low=1.0, high=16.0)"
+        },
+        "simulator": {
+          "simulator": "miras.commons.identify.CommonsSimulator",
+          "groups": [
+            "Highland",
+            "Valley",
+            "Riverside"
+          ],
+          "seeding": {
+            "mode": "all",
+            "seed_index": 0,
+            "timing": "scarcity"
+          },
+          "parameters": [
+            "theta",
+            "gamma_share",
+            "lambda0"
+          ],
+          "n_steps": 500,
+          "n_respondents": 100,
+          "waves": [
+            100,
+            200,
+            300,
+            400,
+            500
+          ],
+          "off": [],
+          "on": [],
+          "target": "random"
+        },
+        "n_reference": 12000,
+        "accept": 0.05,
+        "adjusted": true,
+        "n_test": 100,
+        "design": "network"
+      }
+    },
+    "panel+network": {
+      "parameters": [
+        {
+          "name": "theta",
+          "contraction": 0.8311711045038733,
+          "coverage90": 0.9,
+          "bias": 0.0439040331788339
+        },
+        {
+          "name": "gamma_share",
+          "contraction": 0.7512655628837861,
+          "coverage90": 0.85,
+          "bias": 0.06953353662381978
+        },
+        {
+          "name": "lambda0",
+          "contraction": 0.5350461018605632,
+          "coverage90": 0.88,
+          "bias": -0.1530866803594821
+        }
+      ],
+      "findings": [],
+      "info": {
+        "method": "rejection",
+        "summaries": [
+          "adoption_w1_Highland",
+          "adoption_w1_Valley",
+          "adoption_w1_Riverside",
+          "ingroup_src_w1_Highland",
+          "ingroup_src_w1_Valley",
+          "ingroup_src_w1_Riverside",
+          "maj_switch_w1_Highland",
+          "maj_switch_w1_Valley",
+          "maj_switch_w1_Riverside",
+          "adoption_w2_Highland",
+          "adoption_w2_Valley",
+          "adoption_w2_Riverside",
+          "ingroup_src_w2_Highland",
+          "ingroup_src_w2_Valley",
+          "ingroup_src_w2_Riverside",
+          "maj_switch_w2_Highland",
+          "maj_switch_w2_Valley",
+          "maj_switch_w2_Riverside",
+          "adoption_w3_Highland",
+          "adoption_w3_Valley",
+          "adoption_w3_Riverside",
+          "ingroup_src_w3_Highland",
+          "ingroup_src_w3_Valley",
+          "ingroup_src_w3_Riverside",
+          "maj_switch_w3_Highland",
+          "maj_switch_w3_Valley",
+          "maj_switch_w3_Riverside",
+          "adoption_w4_Highland",
+          "adoption_w4_Valley",
+          "adoption_w4_Riverside",
+          "ingroup_src_w4_Highland",
+          "ingroup_src_w4_Valley",
+          "ingroup_src_w4_Riverside",
+          "maj_switch_w4_Highland",
+          "maj_switch_w4_Valley",
+          "maj_switch_w4_Riverside",
+          "adoption_w5_Highland",
+          "adoption_w5_Valley",
+          "adoption_w5_Riverside",
+          "ingroup_src_w5_Highland",
+          "ingroup_src_w5_Valley",
+          "ingroup_src_w5_Riverside",
+          "maj_switch_w5_Highland",
+          "maj_switch_w5_Valley",
+          "maj_switch_w5_Riverside"
+        ],
+        "priors": {
+          "theta": "Uniform(low=1.0, high=3.0)",
+          "gamma_share": "Uniform(low=0.0, high=2.0)",
+          "lambda0": "LogUniform(low=1.0, high=16.0)"
+        },
+        "simulator": {
+          "simulator": "miras.commons.identify.CommonsSimulator",
+          "groups": [
+            "Highland",
+            "Valley",
+            "Riverside"
+          ],
+          "seeding": {
+            "mode": "all",
+            "seed_index": 0,
+            "timing": "scarcity"
+          },
+          "parameters": [
+            "theta",
+            "gamma_share",
+            "lambda0"
+          ],
+          "n_steps": 500,
+          "n_respondents": 100,
+          "waves": [
+            100,
+            200,
+            300,
+            400,
+            500
+          ],
+          "off": [],
+          "on": [],
+          "target": "random"
+        },
+        "n_reference": 12000,
+        "accept": 0.05,
+        "adjusted": true,
+        "n_test": 100,
+        "design": "panel+network"
+      }
+    },
+    "panel+water+network": {
+      "parameters": [
+        {
+          "name": "theta",
+          "contraction": 0.8428505199121438,
+          "coverage90": 0.86,
+          "bias": 0.04892244503498025
+        },
+        {
+          "name": "gamma_share",
+          "contraction": 0.9699556411148756,
+          "coverage90": 0.88,
+          "bias": -0.0014147856748837437
+        },
+        {
+          "name": "lambda0",
+          "contraction": 0.7166374472384553,
+          "coverage90": 0.9,
+          "bias": -0.09395996588558334
+        }
+      ],
+      "findings": [],
+      "info": {
+        "method": "rejection",
+        "summaries": [
+          "adoption_w1_Highland",
+          "adoption_w1_Valley",
+          "adoption_w1_Riverside",
+          "shortfall_w1_Highland",
+          "shortfall_w1_Valley",
+          "shortfall_w1_Riverside",
+          "ingroup_src_w1_Highland",
+          "ingroup_src_w1_Valley",
+          "ingroup_src_w1_Riverside",
+          "maj_switch_w1_Highland",
+          "maj_switch_w1_Valley",
+          "maj_switch_w1_Riverside",
+          "adoption_w2_Highland",
+          "adoption_w2_Valley",
+          "adoption_w2_Riverside",
+          "shortfall_w2_Highland",
+          "shortfall_w2_Valley",
+          "shortfall_w2_Riverside",
+          "ingroup_src_w2_Highland",
+          "ingroup_src_w2_Valley",
+          "ingroup_src_w2_Riverside",
+          "maj_switch_w2_Highland",
+          "maj_switch_w2_Valley",
+          "maj_switch_w2_Riverside",
+          "adoption_w3_Highland",
+          "adoption_w3_Valley",
+          "adoption_w3_Riverside",
+          "shortfall_w3_Highland",
+          "shortfall_w3_Valley",
+          "shortfall_w3_Riverside",
+          "ingroup_src_w3_Highland",
+          "ingroup_src_w3_Valley",
+          "ingroup_src_w3_Riverside",
+          "maj_switch_w3_Highland",
+          "maj_switch_w3_Valley",
+          "maj_switch_w3_Riverside",
+          "adoption_w4_Highland",
+          "adoption_w4_Valley",
+          "adoption_w4_Riverside",
+          "shortfall_w4_Highland",
+          "shortfall_w4_Valley",
+          "shortfall_w4_Riverside",
+          "ingroup_src_w4_Highland",
+          "ingroup_src_w4_Valley",
+          "ingroup_src_w4_Riverside",
+          "maj_switch_w4_Highland",
+          "maj_switch_w4_Valley",
+          "maj_switch_w4_Riverside",
+          "adoption_w5_Highland",
+          "adoption_w5_Valley",
+          "adoption_w5_Riverside",
+          "shortfall_w5_Highland",
+          "shortfall_w5_Valley",
+          "shortfall_w5_Riverside",
+          "ingroup_src_w5_Highland",
+          "ingroup_src_w5_Valley",
+          "ingroup_src_w5_Riverside",
+          "maj_switch_w5_Highland",
+          "maj_switch_w5_Valley",
+          "maj_switch_w5_Riverside"
+        ],
+        "priors": {
+          "theta": "Uniform(low=1.0, high=3.0)",
+          "gamma_share": "Uniform(low=0.0, high=2.0)",
+          "lambda0": "LogUniform(low=1.0, high=16.0)"
+        },
+        "simulator": {
+          "simulator": "miras.commons.identify.CommonsSimulator",
+          "groups": [
+            "Highland",
+            "Valley",
+            "Riverside"
+          ],
+          "seeding": {
+            "mode": "all",
+            "seed_index": 0,
+            "timing": "scarcity"
+          },
+          "parameters": [
+            "theta",
+            "gamma_share",
+            "lambda0"
+          ],
+          "n_steps": 500,
+          "n_respondents": 100,
+          "waves": [
+            100,
+            200,
+            300,
+            400,
+            500
+          ],
+          "off": [],
+          "on": [],
+          "target": "random"
+        },
+        "n_reference": 12000,
+        "accept": 0.05,
+        "adjusted": true,
+        "n_test": 100,
+        "design": "panel+water+network"
       }
     }
   }

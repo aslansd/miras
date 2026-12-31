@@ -30,7 +30,9 @@
       450,
       500
     ],
-    "off": []
+    "off": [],
+    "on": [],
+    "target": "random"
   },
   "designs": {
     "survey": {
@@ -125,7 +127,9 @@
             450,
             500
           ],
-          "off": []
+          "off": [],
+          "on": [],
+          "target": "random"
         },
         "n_reference": 12000,
         "accept": 0.05,
@@ -216,7 +220,9 @@
             450,
             500
           ],
-          "off": []
+          "off": [],
+          "on": [],
+          "target": "random"
         },
         "n_reference": 12000,
         "accept": 0.05,
@@ -331,7 +337,9 @@
             450,
             500
           ],
-          "off": []
+          "off": [],
+          "on": [],
+          "target": "random"
         },
         "n_reference": 12000,
         "accept": 0.05,
@@ -462,13 +470,467 @@
             450,
             500
           ],
-          "off": []
+          "off": [],
+          "on": [],
+          "target": "random"
         },
         "n_reference": 12000,
         "accept": 0.05,
         "adjusted": true,
         "n_test": 100,
         "design": "panel+water"
+      }
+    },
+    "network": {
+      "parameters": [
+        {
+          "name": "theta",
+          "contraction": 0.5110793231925108,
+          "coverage90": 0.91,
+          "bias": -0.04168600817142578
+        },
+        {
+          "name": "gamma_share",
+          "contraction": 0.6146493660534713,
+          "coverage90": 0.91,
+          "bias": 0.015680331205724353
+        },
+        {
+          "name": "lambda0",
+          "contraction": 0.40466539037071264,
+          "coverage90": 0.93,
+          "bias": -0.12041082244352636
+        }
+      ],
+      "findings": [
+        {
+          "id": "NOT_IDENTIFIED",
+          "severity": "warning",
+          "params": [
+            "lambda0"
+          ],
+          "what": "The posterior for lambda0 is close to its prior (contraction 0.13 in this region): these summaries carry little information about it, alone or in combination with other parameters.",
+          "evidence": {
+            "contraction": 0.13146551568757409,
+            "n": 34
+          },
+          "where": "gamma_share < 0.703"
+        }
+      ],
+      "info": {
+        "method": "rejection",
+        "summaries": [
+          "adoption_w10_Highland",
+          "adoption_w10_Valley",
+          "adoption_w10_Riverside",
+          "ingroup_src_w10_Highland",
+          "ingroup_src_w10_Valley",
+          "ingroup_src_w10_Riverside",
+          "maj_switch_w10_Highland",
+          "maj_switch_w10_Valley",
+          "maj_switch_w10_Riverside"
+        ],
+        "priors": {
+          "theta": "Uniform(low=1.0, high=3.0)",
+          "gamma_share": "Uniform(low=0.0, high=2.0)",
+          "lambda0": "LogUniform(low=1.0, high=16.0)"
+        },
+        "simulator": {
+          "simulator": "miras.commons.identify.CommonsSimulator",
+          "groups": [
+            "Highland",
+            "Valley",
+            "Riverside"
+          ],
+          "seeding": {
+            "mode": "introduce",
+            "seed_index": 1,
+            "timing": "scarcity"
+          },
+          "parameters": [
+            "theta",
+            "gamma_share",
+            "lambda0"
+          ],
+          "n_steps": 500,
+          "n_respondents": 100,
+          "waves": [
+            50,
+            100,
+            150,
+            200,
+            250,
+            300,
+            350,
+            400,
+            450,
+            500
+          ],
+          "off": [],
+          "on": [],
+          "target": "random"
+        },
+        "n_reference": 12000,
+        "accept": 0.05,
+        "adjusted": true,
+        "n_test": 100,
+        "design": "network"
+      }
+    },
+    "panel+network": {
+      "parameters": [
+        {
+          "name": "theta",
+          "contraction": 0.8137040960904784,
+          "coverage90": 0.72,
+          "bias": 0.18412724060214256
+        },
+        {
+          "name": "gamma_share",
+          "contraction": 0.7107349354241158,
+          "coverage90": 0.82,
+          "bias": -0.11725090151946375
+        },
+        {
+          "name": "lambda0",
+          "contraction": 0.5621499831546024,
+          "coverage90": 0.87,
+          "bias": -0.21130001046500863
+        }
+      ],
+      "findings": [],
+      "info": {
+        "method": "rejection",
+        "summaries": [
+          "adoption_w1_Highland",
+          "adoption_w1_Valley",
+          "adoption_w1_Riverside",
+          "ingroup_src_w1_Highland",
+          "ingroup_src_w1_Valley",
+          "ingroup_src_w1_Riverside",
+          "maj_switch_w1_Highland",
+          "maj_switch_w1_Valley",
+          "maj_switch_w1_Riverside",
+          "adoption_w2_Highland",
+          "adoption_w2_Valley",
+          "adoption_w2_Riverside",
+          "ingroup_src_w2_Highland",
+          "ingroup_src_w2_Valley",
+          "ingroup_src_w2_Riverside",
+          "maj_switch_w2_Highland",
+          "maj_switch_w2_Valley",
+          "maj_switch_w2_Riverside",
+          "adoption_w3_Highland",
+          "adoption_w3_Valley",
+          "adoption_w3_Riverside",
+          "ingroup_src_w3_Highland",
+          "ingroup_src_w3_Valley",
+          "ingroup_src_w3_Riverside",
+          "maj_switch_w3_Highland",
+          "maj_switch_w3_Valley",
+          "maj_switch_w3_Riverside",
+          "adoption_w4_Highland",
+          "adoption_w4_Valley",
+          "adoption_w4_Riverside",
+          "ingroup_src_w4_Highland",
+          "ingroup_src_w4_Valley",
+          "ingroup_src_w4_Riverside",
+          "maj_switch_w4_Highland",
+          "maj_switch_w4_Valley",
+          "maj_switch_w4_Riverside",
+          "adoption_w5_Highland",
+          "adoption_w5_Valley",
+          "adoption_w5_Riverside",
+          "ingroup_src_w5_Highland",
+          "ingroup_src_w5_Valley",
+          "ingroup_src_w5_Riverside",
+          "maj_switch_w5_Highland",
+          "maj_switch_w5_Valley",
+          "maj_switch_w5_Riverside",
+          "adoption_w6_Highland",
+          "adoption_w6_Valley",
+          "adoption_w6_Riverside",
+          "ingroup_src_w6_Highland",
+          "ingroup_src_w6_Valley",
+          "ingroup_src_w6_Riverside",
+          "maj_switch_w6_Highland",
+          "maj_switch_w6_Valley",
+          "maj_switch_w6_Riverside",
+          "adoption_w7_Highland",
+          "adoption_w7_Valley",
+          "adoption_w7_Riverside",
+          "ingroup_src_w7_Highland",
+          "ingroup_src_w7_Valley",
+          "ingroup_src_w7_Riverside",
+          "maj_switch_w7_Highland",
+          "maj_switch_w7_Valley",
+          "maj_switch_w7_Riverside",
+          "adoption_w8_Highland",
+          "adoption_w8_Valley",
+          "adoption_w8_Riverside",
+          "ingroup_src_w8_Highland",
+          "ingroup_src_w8_Valley",
+          "ingroup_src_w8_Riverside",
+          "maj_switch_w8_Highland",
+          "maj_switch_w8_Valley",
+          "maj_switch_w8_Riverside",
+          "adoption_w9_Highland",
+          "adoption_w9_Valley",
+          "adoption_w9_Riverside",
+          "ingroup_src_w9_Highland",
+          "ingroup_src_w9_Valley",
+          "ingroup_src_w9_Riverside",
+          "maj_switch_w9_Highland",
+          "maj_switch_w9_Valley",
+          "maj_switch_w9_Riverside",
+          "adoption_w10_Highland",
+          "adoption_w10_Valley",
+          "adoption_w10_Riverside",
+          "ingroup_src_w10_Highland",
+          "ingroup_src_w10_Valley",
+          "ingroup_src_w10_Riverside",
+          "maj_switch_w10_Highland",
+          "maj_switch_w10_Valley",
+          "maj_switch_w10_Riverside"
+        ],
+        "priors": {
+          "theta": "Uniform(low=1.0, high=3.0)",
+          "gamma_share": "Uniform(low=0.0, high=2.0)",
+          "lambda0": "LogUniform(low=1.0, high=16.0)"
+        },
+        "simulator": {
+          "simulator": "miras.commons.identify.CommonsSimulator",
+          "groups": [
+            "Highland",
+            "Valley",
+            "Riverside"
+          ],
+          "seeding": {
+            "mode": "introduce",
+            "seed_index": 1,
+            "timing": "scarcity"
+          },
+          "parameters": [
+            "theta",
+            "gamma_share",
+            "lambda0"
+          ],
+          "n_steps": 500,
+          "n_respondents": 100,
+          "waves": [
+            50,
+            100,
+            150,
+            200,
+            250,
+            300,
+            350,
+            400,
+            450,
+            500
+          ],
+          "off": [],
+          "on": [],
+          "target": "random"
+        },
+        "n_reference": 12000,
+        "accept": 0.05,
+        "adjusted": true,
+        "n_test": 100,
+        "design": "panel+network"
+      }
+    },
+    "panel+water+network": {
+      "parameters": [
+        {
+          "name": "theta",
+          "contraction": 0.8288864640442719,
+          "coverage90": 0.77,
+          "bias": 0.16127736184499775
+        },
+        {
+          "name": "gamma_share",
+          "contraction": 0.9863987932122958,
+          "coverage90": 0.71,
+          "bias": -0.058279388827082966
+        },
+        {
+          "name": "lambda0",
+          "contraction": 0.7437525379388454,
+          "coverage90": 0.88,
+          "bias": 0.06092104507883322
+        }
+      ],
+      "findings": [],
+      "info": {
+        "method": "rejection",
+        "summaries": [
+          "adoption_w1_Highland",
+          "adoption_w1_Valley",
+          "adoption_w1_Riverside",
+          "shortfall_w1_Highland",
+          "shortfall_w1_Valley",
+          "shortfall_w1_Riverside",
+          "ingroup_src_w1_Highland",
+          "ingroup_src_w1_Valley",
+          "ingroup_src_w1_Riverside",
+          "maj_switch_w1_Highland",
+          "maj_switch_w1_Valley",
+          "maj_switch_w1_Riverside",
+          "adoption_w2_Highland",
+          "adoption_w2_Valley",
+          "adoption_w2_Riverside",
+          "shortfall_w2_Highland",
+          "shortfall_w2_Valley",
+          "shortfall_w2_Riverside",
+          "ingroup_src_w2_Highland",
+          "ingroup_src_w2_Valley",
+          "ingroup_src_w2_Riverside",
+          "maj_switch_w2_Highland",
+          "maj_switch_w2_Valley",
+          "maj_switch_w2_Riverside",
+          "adoption_w3_Highland",
+          "adoption_w3_Valley",
+          "adoption_w3_Riverside",
+          "shortfall_w3_Highland",
+          "shortfall_w3_Valley",
+          "shortfall_w3_Riverside",
+          "ingroup_src_w3_Highland",
+          "ingroup_src_w3_Valley",
+          "ingroup_src_w3_Riverside",
+          "maj_switch_w3_Highland",
+          "maj_switch_w3_Valley",
+          "maj_switch_w3_Riverside",
+          "adoption_w4_Highland",
+          "adoption_w4_Valley",
+          "adoption_w4_Riverside",
+          "shortfall_w4_Highland",
+          "shortfall_w4_Valley",
+          "shortfall_w4_Riverside",
+          "ingroup_src_w4_Highland",
+          "ingroup_src_w4_Valley",
+          "ingroup_src_w4_Riverside",
+          "maj_switch_w4_Highland",
+          "maj_switch_w4_Valley",
+          "maj_switch_w4_Riverside",
+          "adoption_w5_Highland",
+          "adoption_w5_Valley",
+          "adoption_w5_Riverside",
+          "shortfall_w5_Highland",
+          "shortfall_w5_Valley",
+          "shortfall_w5_Riverside",
+          "ingroup_src_w5_Highland",
+          "ingroup_src_w5_Valley",
+          "ingroup_src_w5_Riverside",
+          "maj_switch_w5_Highland",
+          "maj_switch_w5_Valley",
+          "maj_switch_w5_Riverside",
+          "adoption_w6_Highland",
+          "adoption_w6_Valley",
+          "adoption_w6_Riverside",
+          "shortfall_w6_Highland",
+          "shortfall_w6_Valley",
+          "shortfall_w6_Riverside",
+          "ingroup_src_w6_Highland",
+          "ingroup_src_w6_Valley",
+          "ingroup_src_w6_Riverside",
+          "maj_switch_w6_Highland",
+          "maj_switch_w6_Valley",
+          "maj_switch_w6_Riverside",
+          "adoption_w7_Highland",
+          "adoption_w7_Valley",
+          "adoption_w7_Riverside",
+          "shortfall_w7_Highland",
+          "shortfall_w7_Valley",
+          "shortfall_w7_Riverside",
+          "ingroup_src_w7_Highland",
+          "ingroup_src_w7_Valley",
+          "ingroup_src_w7_Riverside",
+          "maj_switch_w7_Highland",
+          "maj_switch_w7_Valley",
+          "maj_switch_w7_Riverside",
+          "adoption_w8_Highland",
+          "adoption_w8_Valley",
+          "adoption_w8_Riverside",
+          "shortfall_w8_Highland",
+          "shortfall_w8_Valley",
+          "shortfall_w8_Riverside",
+          "ingroup_src_w8_Highland",
+          "ingroup_src_w8_Valley",
+          "ingroup_src_w8_Riverside",
+          "maj_switch_w8_Highland",
+          "maj_switch_w8_Valley",
+          "maj_switch_w8_Riverside",
+          "adoption_w9_Highland",
+          "adoption_w9_Valley",
+          "adoption_w9_Riverside",
+          "shortfall_w9_Highland",
+          "shortfall_w9_Valley",
+          "shortfall_w9_Riverside",
+          "ingroup_src_w9_Highland",
+          "ingroup_src_w9_Valley",
+          "ingroup_src_w9_Riverside",
+          "maj_switch_w9_Highland",
+          "maj_switch_w9_Valley",
+          "maj_switch_w9_Riverside",
+          "adoption_w10_Highland",
+          "adoption_w10_Valley",
+          "adoption_w10_Riverside",
+          "shortfall_w10_Highland",
+          "shortfall_w10_Valley",
+          "shortfall_w10_Riverside",
+          "ingroup_src_w10_Highland",
+          "ingroup_src_w10_Valley",
+          "ingroup_src_w10_Riverside",
+          "maj_switch_w10_Highland",
+          "maj_switch_w10_Valley",
+          "maj_switch_w10_Riverside"
+        ],
+        "priors": {
+          "theta": "Uniform(low=1.0, high=3.0)",
+          "gamma_share": "Uniform(low=0.0, high=2.0)",
+          "lambda0": "LogUniform(low=1.0, high=16.0)"
+        },
+        "simulator": {
+          "simulator": "miras.commons.identify.CommonsSimulator",
+          "groups": [
+            "Highland",
+            "Valley",
+            "Riverside"
+          ],
+          "seeding": {
+            "mode": "introduce",
+            "seed_index": 1,
+            "timing": "scarcity"
+          },
+          "parameters": [
+            "theta",
+            "gamma_share",
+            "lambda0"
+          ],
+          "n_steps": 500,
+          "n_respondents": 100,
+          "waves": [
+            50,
+            100,
+            150,
+            200,
+            250,
+            300,
+            350,
+            400,
+            450,
+            500
+          ],
+          "off": [],
+          "on": [],
+          "target": "random"
+        },
+        "n_reference": 12000,
+        "accept": 0.05,
+        "adjusted": true,
+        "n_test": 100,
+        "design": "panel+water+network"
       }
     }
   }

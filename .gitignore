@@ -23,3 +23,11 @@ commons_output/*_checkpoint.npz
 
 # reference tables of miras commons identify (rebuilt by rerunning the command)
 commons_output/*_table.npz
+
+# raw per-run logs (large; miras commons analyze reads *_summary.csv only)
+commons_output/*_runs.csv
+commons_output/**/*_runs.csv
+
+# paper workflow outputs (Stan CSVs, figures, caches)
+output/
+output_*/
